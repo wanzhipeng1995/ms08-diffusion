@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>扩散的宏观规律、微观机制与扩散系数</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 布局:页头 + 8 个步骤;主画布(全宽);副画布 | 本步讲解(要点 + 推理链 + 试一试);控制;名词解释;原理与公式。 */
+:root{
+  --bg:#F1F1F5; --surface:#FFFFFF; --surface-2:#F5F5F9; --ink:#191A24; --muted:#5E6072; --line:#D8D9E3;
+  --accent:#4C3FB8; --accent-ink:#FFFFFF; --accent-soft:#E7E4FA;
+  --atom:#3B3D52; --pos:#E03131; --neg:#1C7ED6; --wave:#4C3FB8; --c1:#E8590C; --c2:#2B8A3E; --c3:#C2255C; --gap:#E03131;
+  --grid:rgba(25,26,36,.08); --tick:rgba(25,26,36,.45); --pill:rgba(255,255,255,.93); --canvas:#FBFBFD;
+  --f-ui:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  --f-num:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Roboto Mono",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0E0E14; --surface:#16161F; --surface-2:#1C1C27; --ink:#E6E6F0; --muted:#9A9CB2; --line:#2B2C3A;
+  --accent:#A89BFF; --accent-ink:#0E0E14; --accent-soft:#25213F;
+  --atom:#C9CBE0; --pos:#FF6B6B; --neg:#74C0FC; --wave:#A89BFF; --c1:#FFA94D; --c2:#69DB7C; --c3:#F783AC; --gap:#FF6B6B;
+  --grid:rgba(230,230,240,.07); --tick:rgba(230,230,240,.45); --pill:rgba(22,22,31,.93); --canvas:#12121A;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--ink);margin:0}
+body{font-family:var(--f-ui);font-size:15px;line-height:1.6}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-size:12px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.15;margin:0;font-weight:750}
+.lede{margin:6px 0 0;color:var(--muted);max-width:86ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+.tab small{font-size:11.5px;color:var(--muted)}
+.tab:hover{border-color:var(--accent)}
+.tab[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;padding:10px 14px 8px;flex-wrap:wrap}
+.panel-head b{font-size:14px;font-weight:650}
+.panel-head span{font-size:12px;color:var(--muted)}
+.cv{position:relative;width:100%;background:var(--canvas)}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#aBox{aspect-ratio:2.5/1;min-height:240px}
+#bBox{aspect-ratio:1.3/1}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:13px;margin:0;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.lesson h3{margin:0;font-size:17px}
+.lesson p{margin:0;font-size:14.5px}
+.lesson ul,.lesson ol{margin:0;padding-left:20px;font-size:14px}
+.lesson li+li{margin-top:3px}
+.chain{border-left:3px solid var(--accent);padding:6px 0 6px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.chain .q{font-family:"Times New Roman",Times,serif;font-size:16px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;overflow-x:auto;white-space:nowrap}
+.chain .q small{font-family:var(--f-ui);font-size:12px;color:var(--muted);margin-left:8px}
+.try{background:var(--accent-soft);border-radius:8px;padding:8px 12px;font-size:14px}
+.try b{color:var(--accent)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 20px;align-items:end}
+.field{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.field label{font-size:13.5px}
+.field output{font-family:var(--f-num);font-size:13px;font-weight:600}
+.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:inherit;font-size:14px;border-radius:8px;padding:7px 12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.read{font-family:var(--f-num);font-size:13.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;white-space:pre-wrap}
+.term{border-bottom:1.5px dotted var(--accent);cursor:help}
+.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border:1px solid var(--accent);border-radius:8px;padding:9px 11px;font-size:13.5px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.tip b{color:var(--accent)}
+.gloss{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.gloss div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--surface-2);font-size:13.5px}
+.gloss div b{display:block;color:var(--accent);margin-bottom:2px}
+details.theory{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+details.theory>summary{cursor:pointer;padding:14px 16px;font-weight:650;list-style:none;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.theory>summary::-webkit-details-marker{display:none}
+details.theory>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details.theory[open]>summary::before{transform:rotate(45deg)}
+details.theory>summary span{font-weight:400;color:var(--muted);font-size:13px}
+.tb{padding:0 16px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 32px}
+.tb h3{font-size:15px;margin:0 0 6px}
+.tb p{margin:0 0 8px}
+.eq{font-family:"Times New Roman",Times,serif;font-size:17px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+@media (max-width:900px){.pair,.tb{grid-template-columns:minmax(0,1fr)} #aBox{aspect-ratio:1.6/1} .tab{flex:1 1 calc(50% - 8px)}}
+</style>
+</head>
+<body>
+<style>
+.ctab{border-collapse:collapse;font-size:13px;width:100%}
+.ctab th,.ctab td{border:1px solid var(--line);padding:3px 7px;text-align:center}
+.ctab th{background:var(--surface-2);color:var(--muted);font-weight:600}
+.tblw{overflow-x:auto}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <p class="eyebrow">材料科学基础 · 徐恒钧(北工大)第四章 晶态固体中的扩散 · 第一节 宏观规律 · 第二节 微观机制 · 第三节 扩散系数 · 交互演示</p>
+      <h1>扩散:醉汉回家的统计学</h1>
+      <p class="lede"><span class="term" data-t="扩散">扩散</span>是热运动引起的物质传输。宏观上它服从菲克定律,看起来像热传导;微观上它是大量原子各自乱跳的结果——每个原子的方向毫无规律,宏观上却有确定的去向。本页先讲两个菲克定律和它们的常用解(配合渗碳、硼扩散、均匀化退火算例),再从原子跳动推出扩散系数,最后讲扩散系数的测定和影响因素。</p>
+    </div>
+    <div class="tabs" role="group" aria-label="步骤" id="tabs"></div>
+  </header>
+
+  <section class="panel">
+    <div class="panel-head"><b id="aTitle"></b><span id="aSub"></span></div>
+    <div class="cv" id="aBox"><canvas id="cvA"></canvas></div>
+  </section>
+
+  <section class="pair">
+    <div class="panel">
+      <div class="panel-head"><b id="bTitle"></b><span id="bSub"></span></div>
+      <div class="cv" id="bBox"><canvas id="cvB"></canvas></div>
+    </div>
+    <div class="card lesson" id="lesson"></div>
+  </section>
+
+  <section class="card">
+    <h2>控制</h2>
+    <div class="ctl" id="ctl"></div>
+    <div class="btns" id="btns"></div>
+    <div class="read" id="read" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>名词解释(正文里带虚线下划线的词可以点开)</h2>
+    <div class="gloss" id="gloss"></div>
+  </section>
+
+  <details class="theory">
+    <summary>本节要点汇总<span>菲克定律 · 三种解 · 机制 · 无规行走 · D 的表达式 · 测定 · 达肯方程 · 影响因素</span></summary>
+    <div class="tb">
+      <section><h3>菲克定律</h3><div class="eq">第一定律 J = −D ∂C/∂x(稳态 ∂C/∂t = 0)
+连续性方程 ∂C/∂t = −∂J/∂x ⇒ 第二定律 ∂C/∂t = ∂/∂x(D ∂C/∂x) = D ∂²C/∂x²(D 为常数)</div></section>
+      <section><h3>常用解</h3><div class="eq">高斯解 C = M/(2√(πDt)) · exp(−x²/4Dt)(单侧 M/√(πDt))
+误差函数解 C = Cs − (Cs − C0) erf(x/2√(Dt));扩散偶 C = (C1+C2)/2 + (C1−C2)/2 · erf(x/2√(Dt))
+渗层厚度 x = 2η√(Dt);正弦解振幅 A exp(−4π²Dt/l²),降到 1% 需 t = 0.467 l²/D</div></section>
+      <section><h3>微观</h3><div class="eq">⟨R²⟩ = n r²(无规行走),有相关效应时乘相关因子 f
+D = PΓλ²,Γ = νZ exp(−ΔG/kT) ⇒ D = D₀ exp(−Q/kT)(空位机制 Q = ΔE + ΔE_v)</div></section>
+      <section><h3>达肯方程</h3><div class="eq">D̃ = N_A D_B + N_B D_A,标记面移动速度 v = (D_A − D_B) ∂N_A/∂x</div></section>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2, PI = Math.PI, kB = 8.617e-5, Rg = 8.314;
+const GL = {
+  '扩散': '由热运动引起的物质传输过程。固体中的扩散只能用化学、物理方法检测;烧结、氧化、蠕变、沉淀、化学热处理和许多相变都与扩散密切相关。',
+  '扩散通量': 'J,单位时间内通过垂直于扩散方向的单位截面积的扩散物质的量,单位 kg/(m²·s) 或 原子数/(m²·s)。',
+  '扩散系数': 'D,单位浓度梯度下的扩散通量,单位 m²/s;反映扩散的快慢,强烈依赖温度。',
+  '稳态扩散': '扩散系统中任一体积元在任一时刻流入与流出的物质量相等,各点浓度不随时间变化(∂C/∂t = 0)。',
+  '非稳态扩散': '扩散过程中任一点的浓度随时间变化(∂C/∂t ≠ 0)。绝大多数扩散过程属于此类。',
+  '西华特定律': '双原子气体在金属中的溶解度与气体分压的平方根成正比:C = S√p,S 为西华特常数。',
+  '连续性方程': '∂C/∂t = −∂J/∂x,即体积元中物质的积存速率等于流入与流出通量之差。',
+  '误差函数': 'erf(β) = (2/√π)∫₀^β exp(−η²)dη,erf(0) = 0,erf(∞) = 1。',
+  '扩散偶': '把两块成分不同的“无限”大试样对接在一起构成的扩散系统。',
+  '间隙机制': '溶质原子从一个间隙位置跳到相邻间隙位置;H、N、O、C 等在金属中以此方式扩散。',
+  '填隙机制': '间隙原子把阵点上的原子挤到间隙位置,自己进入阵点(间接间隙机制),分共线和非共线跳动。',
+  '空位机制': '阵点上的原子与相邻空位交换位置而迁移,相当于空位向相反方向移动;置换固溶体和纯金属自扩散以此为主。',
+  '直接换位': '两个邻近原子直接交换位置,引起很大的瞬时畸变,势垒很高。',
+  '环形换位': '几个原子成环同时转动换位,势垒较低但需要大量原子协同。',
+  '无规行走': '每次跳动方向与前次无关的随机运动;n 次跳动后的均方位移 ⟨R²⟩ = n r²。',
+  '相关效应': '空位机制等情形下,原子相继两次跳动方向不独立(刚换过位的空位还在旁边,容易把原子换回去),使实际均方位移小于无规行走。',
+  '相关因子': 'f = ⟨R²实际⟩/⟨R²无规⟩,面心立方空位机制 0.781,体心立方 0.727,正方形平面点阵 1/(π−1)。',
+  '跳动频率': 'Γ,原子单位时间内的跳动次数,Γ = νZ exp(−ΔG/kT)。',
+  '扩散激活能': 'Q,原子跳动所需克服的能垒;空位机制中 Q = ΔE + ΔE_v(迁移能 + 空位形成能)。',
+  '扩散常数': 'D₀,D = D₀ exp(−Q/kT) 中的指前因子,与温度无关。',
+  '阿累尼乌斯方程': 'D = D₀ exp(−Q/kT),ln D 与 1/T 呈直线关系。',
+  '示踪原子': '放射性同位素原子,可用来测量自扩散系数。',
+  '自扩散': '宏观均匀固溶体(或纯金属)中原子的迁移,迁移结果各部位浓度不变。',
+  '玻尔兹曼–俣野法': '从实测浓度分布曲线求随浓度变化的扩散系数 D(C) 的方法,需先找出俣野平面。',
+  '俣野平面': '把 ∫x dC 面积分成相等两部分的平面,取为新坐标原点 x′ = 0。',
+  '柯肯达尔效应': '置换扩散偶中,界面处的惰性标记(如钼丝)向扩散快的组元一侧移动的现象。',
+  '本征扩散系数': '置换固溶体中 A、B 组元各自的扩散系数 D_A、D_B(相对于晶格平面)。',
+  '互扩散系数': '实验测得的表观扩散系数 D̃,又称化学扩散系数,D̃ = N_A D_B + N_B D_A。',
+  '达肯方程': 'D̃ = N_A D_B + N_B D_A 与 v = (D_A − D_B) ∂N_A/∂x 的合称。',
+  '短路扩散': '沿表面、晶界、位错等缺陷部位进行的扩散,激活能低、速度快。'
+};
+$('gloss').innerHTML = Object.entries(GL).map(([k, v]) => `<div><b>${k}</b>${v}</div>`).join('');
+const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+let tipFor = null;
+function showTip(el) { const t = el.dataset.t; tip.innerHTML = `<b>${t}</b><br>${GL[t] || ''}`; tip.hidden = false; const r = el.getBoundingClientRect(); const tw = tip.offsetWidth, th = tip.offsetHeight; let x = Math.min(window.innerWidth - tw - 12, Math.max(12, r.left)); let y = r.bottom + 6; if (y + th > window.innerHeight - 8) y = r.top - th - 6; tip.style.left = x + 'px'; tip.style.top = y + 'px'; tipFor = el; }
+document.addEventListener('mouseover', e => { const el = e.target.closest('.term'); if (el) showTip(el); });
+document.addEventListener('mouseout', e => { const el = e.target.closest('.term'); if (el && tipFor === el) { tip.hidden = true; tipFor = null; } });
+document.addEventListener('click', e => { const el = e.target.closest('.term'); if (el) { if (tipFor === el && !tip.hidden) { tip.hidden = true; tipFor = null; } else showTip(el); } else if (!e.target.closest('.tip')) { tip.hidden = true; tipFor = null; } });
+
+const T = (w, l) => `<span class="term" data-t="${w}">${l || w}</span>`;
+/* ================= 画布工具 ================= */
+let C = {};
+const VARS = ['bg','surface','surface-2','ink','muted','line','accent','atom','pos','neg','wave','c1','c2','c3','gap','grid','tick','pill','canvas','f-ui','f-num'];
+function readColors() { const cs = getComputedStyle(document.documentElement); VARS.forEach(v => C[v] = cs.getPropertyValue('--' + v).trim()); }
+const cvs = {}; let dpr = 1;
+function setup(id) { const c = $(id); cvs[id] = { c, g: c.getContext('2d'), w: 0, h: 0 }; new ResizeObserver(() => { const r = c.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); Object.assign(cvs[id], { w: r.width, h: r.height }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }).observe(c.parentElement); }
+['cvA', 'cvB'].forEach(setup);
+function begin(id) { const o = cvs[id]; o.g.setTransform(dpr, 0, 0, dpr, 0, 0); o.g.clearRect(0, 0, o.w, o.h); return o; }
+function arrow(g, x1, y1, x2, y2, col, lw = 2.2) {
+  const L = Math.hypot(x2 - x1, y2 - y1); if (L < 3) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), hs = Math.min(9, L * .45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = lw;
+  g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2 - Math.cos(a) * hs * .8, y2 - Math.sin(a) * hs * .8); g.stroke();
+  g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(a - .45) * hs, y2 - Math.sin(a - .45) * hs); g.lineTo(x2 - Math.cos(a + .45) * hs, y2 - Math.sin(a + .45) * hs); g.closePath(); g.fill();
+}
+function pill(g, txt, x, y, col, align = 'center', size = 12) {
+  g.font = `600 ${size}px ${C['f-ui']}`; const tw = g.measureText(txt).width + 10, h = size + 7;
+  const x0 = align === 'center' ? x - tw / 2 : align === 'right' ? x - tw : x;
+  g.fillStyle = C.pill; g.beginPath(); g.roundRect ? g.roundRect(x0, y - h / 2, tw, h, 4) : g.rect(x0, y - h / 2, tw, h); g.fill();
+  g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(txt, x0 + 5, y + .5);
+}
+function txt(g, s, x, y, col, size = 12, align = 'center', base = 'middle', weight = 500) { g.font = `${weight} ${size}px ${C['f-ui']}`; g.fillStyle = col; g.textAlign = align; g.textBaseline = base; g.fillText(s, x, y); }
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw))); const f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+// 通用坐标系
+function axes(g, W, H, o) {
+  const { x0, x1, y0, y1, L = 46, R = 14, T = 14, B = 30, xl = '', yl = '', xt = null } = o;
+  const pw = W - L - R, ph = H - T - B, X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  g.strokeStyle = C.grid; g.lineWidth = 1; g.font = `10.5px ${C['f-num']}`; g.fillStyle = C.muted;
+  const ys = niceStep((y1 - y0) / 5); g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let y = Math.ceil(y0 / ys) * ys; y <= y1 + 1e-9; y += ys) { g.beginPath(); g.moveTo(L, Y(y)); g.lineTo(L + pw, Y(y)); g.stroke(); g.fillText(+y.toFixed(2) + '', L - 5, Y(y)); }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  if (xt) xt.forEach(([v, s]) => { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), T + ph); g.stroke(); g.fillText(s, X(v), T + ph + 5); });
+  else { const xs = niceStep((x1 - x0) / 6); for (let x = Math.ceil(x0 / xs) * xs; x <= x1 + 1e-9; x += xs) { g.beginPath(); g.moveTo(X(x), T); g.lineTo(X(x), T + ph); g.stroke(); g.fillText(+x.toFixed(2) + '', X(x), T + ph + 5); } }
+  g.strokeStyle = C.tick; g.beginPath(); g.moveTo(L, T); g.lineTo(L, T + ph); g.lineTo(L + pw, T + ph); g.stroke();
+  g.fillStyle = C.muted; g.font = `11px ${C['f-ui']}`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(yl, L + 5, T + 2);
+  g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText(xl, L + pw - 4, T + ph - 3);
+  return { X, Y, L, T, pw, ph };
+}
+function curve(g, fn, a, b, X, Y, col, lw = 2, dash = [], n = 300) { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n, y = fn(x); i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); } g.stroke(); g.setLineDash([]); }
+
+
+const P = { t: 0, p1: 1, p2: 0.25, dl1: 1, Dt3: 0.5, side3: 0, md4: 0, th4: 4, x4: 0.2, Cs4: 1, C04: 0.1, Cg4: 0.4, sup4: 0, l5: 100, D5: 1, tt5: 0, mech6: 0, md7: 0, T8: 1, sys9: 0, Tc9: 927, md10: 0, Cs10: 0.5, ratio11: 3, md12: 0, gs12: 1 };
+function hexRGB(s) { if (s.startsWith('#')) { const h = s.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); } const m = s.match(/\d+/g); return m ? m.slice(0, 3).map(Number) : [128, 128, 128]; }
+function sphere(g, x, y, r, col, alpha = 1, label, ls) { const [R, G, B] = hexRGB(col), gr = g.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); gr.addColorStop(0, `rgba(${Math.min(255, R + 110)},${Math.min(255, G + 110)},${Math.min(255, B + 110)},${alpha})`); gr.addColorStop(1, `rgba(${R * 0.6 | 0},${G * 0.6 | 0},${B * 0.6 | 0},${alpha})`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, Math.max(1, r), 0, TAU); g.fill(); if (label) txt(g, label, x, y, '#fff', ls || Math.max(9, r * 0.7), 'center', 'middle', 700); }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => x * x * (3 - 2 * x), lerp = (a, b, t) => a + (b - a) * t;
+function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
+function ierf(y) { let x = 0; for (let k = 0; k < 40; k++) { x -= (erf(x) - y) / (2 / Math.sqrt(PI) * Math.exp(-x * x)); } return x; }
+function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); }
+const sci = (v, d = 2) => { if (!isFinite(v) || v === 0) return '0'; const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e); return `${m.toFixed(d - 1)}×10^${e}`; };
+const STEPS = [];
+
+// ① 菲克第一定律与稳态扩散
+const PT1 = []; for (let k = 0; k < 260; k++) PT1.push({ x: Math.random(), y: Math.random() });
+STEPS.push({
+  tab: ['① 菲克第一定律与稳态扩散', 'J = −D ∂C/∂x'],
+  aT: '氢通过储氢容器金属薄壁的一维稳态扩散(图 4-1)', aS: '点 = 溶在金属中的氢原子,每个都在随机乱跳;两侧表面的浓度由气压固定',
+  bT: '壁内浓度分布 C(x):稳态时是一条直线', bS: '斜率 = 浓度梯度,通量 J = −D × 斜率',
+  ctl: [['p1', '内侧氢气压 p₁(MPa)', 0.1, 4, 0.05, v => v.toFixed(2)], ['p2', '外侧氢气压 p₂(MPa)', 0, 2, 0.05, v => v.toFixed(2)], ['dl1', '壁厚 δ(相对)', 0.5, 2, 0.05, v => v.toFixed(2)]],
+  tick(dt) { const S = 1, C1 = S * Math.sqrt(P.p1), C2 = S * Math.sqrt(P.p2), cmax = 2, st = 0.03 / P.dl1;
+    PT1.forEach(p => { p.x += gauss() * st; p.y += gauss() * 0.02; p.y = (p.y + 1) % 1; if (p.x < 0 || p.x > 1) { const side = p.x < 0 ? C1 : C2; p.x = Math.random() < side / (C1 + C2 + 1e-9) ? Math.random() * 0.03 : 1 - Math.random() * 0.03; } }); },
+  lesson: () => { const C1 = Math.sqrt(P.p1), C2 = Math.sqrt(P.p2), J = (C1 - C2) / P.dl1; return `<h3>① 菲克第一定律与${T('稳态扩散')}</h3>
+<p>固体中原子在 0 K 以上就会移动,但宏观可测量的扩散需要一定的浓度梯度。把${T('扩散通量')}与浓度梯度联系起来的就是菲克第一定律:</p>
+<div class="chain"><div class="q">J = −D ∂C/∂x(4-1)</div><div>x 为扩散方向的距离;C 为溶质体积浓度(kg/m³);D 为${T('扩散系数')}(m²/s);负号表示扩散方向与浓度下降的方向一致。第一定律只能直接用于稳态扩散:任一体积元流入与流出的物质量相等,∂C/∂t = 0。</div></div>
+<p><b>例:氢通过金属薄壁</b>。壁厚 δ,两侧氢气压 p₁ &gt; p₂ 保持不变,达到稳态后边界条件 C(0) = C₁,C(δ) = C₂。C₁、C₂ 由分解反应 H₂ ⇌ H + H 的平衡常数 k 决定:k = C²/p ⇒ ${T('西华特定律', 'C = √(kp) = S√p')}(4-2)。稳态时 J 为常数,若 D 也为常数,则 ∂C/∂x = a,C(x) = ax + b,代入边界条件:</p>
+<div class="chain"><div class="q">C(x) = (S/δ)(√p₂ − √p₁) x + S√p₁(4-4)</div><div class="q">J = −D ∂C/∂x = −(DS/δ)(√p₂ − √p₁)(4-5)</div><div>测得 J、p₁、p₂ 就能算出 D。单位时间通过面积 A 的氢量 JA = −(ADS/δ)(√p₂ − √p₁)(4-6):与表面积、溶解度、D 成正比,与壁厚成反比。所以为减少氢的渗漏,可采用球形容器(表面积最小)、选氢扩散系数及溶解度小的金属、尽量增加壁厚。</div></div>
+<p><b>当前</b>:C₁ = ${C1.toFixed(2)},C₂ = ${C2.toFixed(2)}(S = 1),J ∝ ${J.toFixed(2)} D。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, wd = W * 0.22 * P.dl1, x0 = W / 2 - wd / 2, x1 = W / 2 + wd / 2;
+    const C1 = Math.sqrt(P.p1), C2 = Math.sqrt(P.p2), lg = g.createLinearGradient(x0, 0, x1, 0); lg.addColorStop(0, `rgba(112,72,232,${0.08 + 0.3 * C1 / 2})`); lg.addColorStop(1, `rgba(112,72,232,${0.08 + 0.3 * C2 / 2})`); g.fillStyle = lg; g.fillRect(x0, 10, wd, H - 20); g.strokeStyle = C.line; g.strokeRect(x0, 10, wd, H - 20);
+    const nL = Math.round(18 * P.p1), nR = Math.round(18 * P.p2), r = (s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296))(3);
+    for (let k = 0; k < nL; k++) { const x = (x0 - 20) * r() + 10, y = 14 + r() * (H - 28) + Math.sin(P.t * 3 + k) * 4; g.fillStyle = C.c2; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.arc(x + 6, y, 3, 0, TAU); g.fill(); }
+    for (let k = 0; k < nR; k++) { const x = x1 + 10 + (W - x1 - 20) * r(), y = 14 + r() * (H - 28) + Math.sin(P.t * 3 + k) * 4; g.fillStyle = C.c2; g.beginPath(); g.arc(x, y, 3, 0, TAU); g.arc(x + 6, y, 3, 0, TAU); g.fill(); }
+    // 按浓度分布显示壁内的原子数(粒子用拒绝采样)
+    PT1.forEach((p, i) => { const c = lerp(C1, C2, p.x) / 2; if ((i % 97) / 97 > c) return; g.fillStyle = C.accent; g.beginPath(); g.arc(x0 + p.x * wd, 10 + p.y * (H - 20), 2.6, 0, TAU); g.fill(); });
+    txt(g, `p₁ = ${P.p1.toFixed(2)} MPa`, 12, 14, C.ink, 13, 'left', 'top', 700); txt(g, `p₂ = ${P.p2.toFixed(2)} MPa`, W - 12, 14, C.ink, 13, 'right', 'top', 700); txt(g, `δ`, W / 2, H - 14, C.ink, 14, 'center', 'bottom', 700);
+    arrow(g, W / 2 - 40, H / 2, W / 2 + 40, H / 2, C.gap, 3); txt(g, 'J', W / 2, H / 2 - 10, C.gap, 15, 'center', 'bottom', 700);
+  },
+  drawB(o) {
+    const g = o.g, C1 = Math.sqrt(P.p1), C2 = Math.sqrt(P.p2), ax = axes(g, o.w, o.h, { x0: 0, x1: 2, y0: 0, y1: 2.1, xl: 'x', yl: 'C(S = 1)' });
+    curve(g, x => x <= P.dl1 ? C1 + (C2 - C1) * x / P.dl1 : NaN, 0, P.dl1, ax.X, ax.Y, C.accent, 2.6);
+    txt(g, 'C₁ = S√p₁', ax.X(0) + 6, ax.Y(C1) - 4, C.ink, 12, 'left', 'bottom', 700); txt(g, 'C₂ = S√p₂', ax.X(P.dl1) - 4, ax.Y(C2) - 4, C.ink, 12, 'right', 'bottom', 700);
+    g.strokeStyle = C.muted; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(ax.X(P.dl1), ax.T); g.lineTo(ax.X(P.dl1), ax.T + ax.ph); g.stroke(); g.setLineDash([]); txt(g, `斜率 = −${((C1 - C2) / P.dl1).toFixed(2)}`, ax.X(P.dl1 / 2), ax.Y((C1 + C2) / 2) - 12, C.gap, 13, 'center', 'bottom', 700);
+  }
+});
+
+// ② 菲克第二定律
+const N2 = 160; let C2a = new Float64Array(N2);
+function init2(kind) { for (let i = 0; i < N2; i++) { const x = i / (N2 - 1); C2a[i] = kind === 1 ? (x < 0.5 ? 1 : 0) : 0.15 + 0.7 * Math.exp(-((x - 0.3) ** 2) / 0.004) + 0.4 * Math.exp(-((x - 0.7) ** 2) / 0.02); } }
+init2(0);
+STEPS.push({
+  tab: ['② 菲克第二定律', '连续性方程 · 曲率决定变化'],
+  aT: '任意浓度分布怎样随时间演化(用手指或鼠标在图上画一个分布)', aS: '黄色小箭头 = 局部通量 J(从高浓度流向低浓度);两端绝热',
+  bT: '∂C/∂t = D ∂²C/∂x²:变化速率(柱)正比于曲线的弯曲程度', bS: '向下凸(峰)的地方浓度下降,向上凹(谷)的地方浓度上升',
+  ctl: [['D2', '扩散系数 D(相对)', 0, 2, 0.05, v => v.toFixed(2)]],
+  btn: [['恢复双峰初始分布', () => init2(0)], ['台阶分布', () => init2(1)]],
+  drag(x, y) { const o = cvs.cvA, i = Math.round(clamp(x / o.w, 0, 1) * (N2 - 1)), c = clamp(1 - (y - 14) / (o.h - 40), 0, 1); for (let k = -3; k <= 3; k++) { const j = i + k; if (j >= 0 && j < N2) C2a[j] = c; } },
+  tick(dt) { const D = P.D2 ?? 1, h = 1 / (N2 - 1), st = 0.4 * h * h / Math.max(D, 1e-3), n = Math.min(400, Math.ceil(dt * 0.004 * D / st)); for (let s = 0; s < n; s++) { const nw = C2a.slice(); for (let i = 0; i < N2; i++) { const l = C2a[Math.max(0, i - 1)], r = C2a[Math.min(N2 - 1, i + 1)]; nw[i] = C2a[i] + D * st * (l - 2 * C2a[i] + r) / (h * h); } C2a = nw; } },
+  lesson: () => `<h3>② 菲克第二定律与${T('非稳态扩散')}</h3>
+<p>绝大多数扩散过程中,任一点的浓度随时间变化。在图 4-2 中取截面积为 A、厚 Δx 的体积元,流入、流出的通量分别为 J_x 和 J_{x+Δx},Δt 时间内积存的物质:</p>
+<div class="chain"><div class="q">Δm = (J_x A − J_{x+Δx} A)Δt ⇒ Δm/(AΔxΔt) = (J_x − J_{x+Δx})/Δx</div><div>令 Δx、Δt → 0:<b>${T('连续性方程')} ∂C/∂t = −∂J/∂x</b>(4-7)——流进的比流出的多,浓度就升高。</div><div>代入第一定律 J = −D ∂C/∂x:<b>∂C/∂t = ∂/∂x (D ∂C/∂x)</b>(4-8),即菲克第二定律(扩散第二方程)。</div><div>D 与浓度无关时:<b>∂C/∂t = D ∂²C/∂x²</b>(4-9)。三维:∂C/∂t = ∂/∂x(D_x ∂C/∂x) + ∂/∂y(D_y ∂C/∂y) + ∂/∂z(D_z ∂C/∂z)(4-10);球对称时 ∂C/∂t = D(∂²C/∂r² + (2/r)∂C/∂r)(4-11)。</div></div>
+<p>直观理解:∂²C/∂x² 是曲线的“弯曲程度”。峰顶处两侧都比它低,流出多于流入,浓度下降;谷底则相反。所以扩散总是把浓度分布“抹平”。直线分布(∂²C/∂x² = 0)不再变化——这正是上一步的稳态。</p>
+<p>根据初始条件和边界条件求解,常用的有高斯解、误差函数解和正弦解(后面三步)。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, X = i => i / (N2 - 1) * W, Y = c => H - 26 - c * (H - 40);
+    g.fillStyle = C.accent; g.globalAlpha = .15; g.beginPath(); g.moveTo(0, Y(0)); for (let i = 0; i < N2; i++) g.lineTo(X(i), Y(C2a[i])); g.lineTo(W, Y(0)); g.closePath(); g.fill(); g.globalAlpha = 1;
+    g.strokeStyle = C.accent; g.lineWidth = 2.6; g.beginPath(); for (let i = 0; i < N2; i++) i ? g.lineTo(X(i), Y(C2a[i])) : g.moveTo(X(i), Y(C2a[i])); g.stroke();
+    for (let i = 8; i < N2 - 4; i += 10) { const J = -(C2a[i + 1] - C2a[i - 1]) * (N2 - 1) / 2; const L = clamp(J * 8, -40, 40); if (Math.abs(L) > 3) arrow(g, X(i) - L / 2, H - 12, X(i) + L / 2, H - 12, '#E67700', 2); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: 1, y0: -1, y1: 1, xl: 'x', yl: '∂C/∂t(相对)' }), h = 1 / (N2 - 1);
+    let mx = 1e-6; const r = []; for (let i = 0; i < N2; i++) { const l = C2a[Math.max(0, i - 1)], rr = C2a[Math.min(N2 - 1, i + 1)], v = (l - 2 * C2a[i] + rr) / (h * h); r.push(v); mx = Math.max(mx, Math.abs(v)); }
+    r.forEach((v, i) => { if (i % 2) return; const y = v / mx; g.fillStyle = y > 0 ? C.c2 : C.gap; g.fillRect(ax.X(i * h) - 1.5, ax.Y(Math.max(0, y)), 3, Math.abs(ax.Y(y) - ax.Y(0))); });
+  }
+});
+P.D2 = 1;
+
+// ③ 高斯解
+const W3 = new Float64Array(3000); let n3 = 0;
+function reset3() { W3.fill(0); n3 = 0; }
+STEPS.push({
+  tab: ['③ 高斯解', '薄层扩散源'],
+  aT: '3000 个原子从中间的薄层出发各自随机乱跳:直方图 = 原子分布,曲线 = 高斯解', aS: '每个原子每步左右各跳一格,n 步后 2Dt = n(步长与时间取 1)',
+  bT: '高斯解在 t₁ < t₂ < t₃ 时的分布(图 4-3)', bS: '曲线下面积(总量 M)不变,峰越来越低越来越宽',
+  ctl: [['side3', '扩散源位置', 0, 1, 1, v => v ? '在试样表面(只向 x > 0 扩散)' : '夹在两块试样中间'], ['Dt3', 'Dt(右图,相对)', 0.05, 2, 0.01, v => v.toFixed(2)]],
+  btn: [['重新开始', reset3]],
+  enter() { reset3(); },
+  tick(dt) { if (n3 > 900) return; for (let s = 0; s < 3; s++) { n3++; for (let i = 0; i < W3.length; i++) { W3[i] += Math.random() < 0.5 ? 1 : -1; if (P.side3 && W3[i] < 0) W3[i] = -W3[i]; } } },
+  lesson: () => `<h3>③ 高斯解(薄层扩散源)</h3>
+<p>把总量为 M 的扩散元素沉积成很薄的一层,夹在两个“无限”厚的试样之间——“无限”是指长度远大于扩散长度 √(Dt);固体中 D 在 10⁻²~10⁻¹² cm²/s 范围,所以这里的无限并不等于表观无限长。近似取沉积层厚度为零,初始、边界条件:t = 0 时 x = 0 处 C = ∞,x ≠ 0 处 C = 0;t ≥ 0 时 x = ±∞ 处 C = 0。解为:</p>
+<div class="chain"><div class="q">C(x, t) = M / (2√(πDt)) · exp(−x² / 4Dt)(4-12)</div><div>验证:把它代入 ∂C/∂t = D ∂²C/∂x² 两边都等于 C·(x²/4Dt² − 1/2t);并且 ∫C dx = M 不随时间变化(质量守恒)。</div><div>沉积物在试样表面、只向 x &gt; 0 扩散时(原来向左的一半被“反射”回来),C(x, t) = M / √(πDt) · exp(−x² / 4Dt)(4-13)。</div></div>
+<p><b>应用</b>:制作半导体元件时常在硅表面涂一薄层硼,加热使之扩散。书中算例:1100 ℃ 硼在硅中 D = 4×10⁻⁷(书中单位),M = 9.43×10¹⁹,扩散 7×10⁷ s 后表面浓度 C = 9.43×10¹⁹ / √(π × 4×10⁻⁷ × 7×10⁷) ≈ 1×10¹⁹。</p>
+<p><b>微观解释</b>(左图):每个原子都在随机乱跳,n 步后的分布正好是 2Dt = n 的高斯曲线——宏观扩散就是大量原子无规跳动的统计结果(第 ⑦ 步还要讲)。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, R = 90, x0 = P.side3 ? 30 : W / 2, sx = (P.side3 ? W - 60 : W / 2 - 20) / R, nb = 2 * R + 1, hist = new Float64Array(nb);
+    for (let i = 0; i < W3.length; i++) { const k = Math.round(W3[i]) + R; if (k >= 0 && k < nb) hist[k]++; }
+    const n = Math.max(n3, 1), peak = P.side3 ? 2 / Math.sqrt(PI * 2 * n) * 2 : 1 / Math.sqrt(PI * 2 * n) * 2, sy = (H - 50) / Math.max(peak * W3.length / 2, 1) * 0.5;
+    for (let k = 0; k < nb; k++) { if (!hist[k]) continue; const x = x0 + (k - R) * sx; g.fillStyle = C.accent; g.globalAlpha = .45; g.fillRect(x - sx, H - 24 - hist[k] * sy / 2, sx * 2, hist[k] * sy / 2); } g.globalAlpha = 1;
+    // 每格宽 2(奇偶),理论计数 = N·2·p(x)
+    const pdf = x => (P.side3 ? 2 : 1) / Math.sqrt(2 * PI * n) * Math.exp(-x * x / (2 * n));
+    g.strokeStyle = C.gap; g.lineWidth = 2.4; g.beginPath(); for (let x = P.side3 ? 0 : -R; x <= R; x += 0.5) { const X = x0 + x * sx, Y = H - 24 - W3.length * 2 * pdf(x) * sy / 2; x === (P.side3 ? 0 : -R) ? g.moveTo(X, Y) : g.lineTo(X, Y); } g.stroke();
+    g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, H - 24); g.lineTo(W, H - 24); g.stroke(); g.fillStyle = C.ink; g.fillRect(x0 - 2, H - 24, 4, 8);
+    txt(g, `步数 n = ${n3}(相当于 2Dt = ${n3})`, 10, 8, C.ink, 13, 'left', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: P.side3 ? 0 : -4, x1: 4, y0: 0, y1: P.side3 ? 2.6 : 1.3, xl: 'x', yl: 'C/M' }), f = (x, Dt) => (P.side3 ? 1 : 0.5) / Math.sqrt(PI * Dt) * Math.exp(-x * x / (4 * Dt));
+    [[0.05, '#7048E8'], [0.4, C.c2], [1.5, C.muted]].forEach(([Dt, c], i) => { curve(g, x => f(x, Dt), P.side3 ? 0 : -4, 4, ax.X, ax.Y, c, 1.5, [4, 3]); });
+    curve(g, x => f(x, P.Dt3), P.side3 ? 0 : -4, 4, ax.X, ax.Y, C.accent, 2.8);
+    txt(g, `C(0) = M/${P.side3 ? '' : '2'}√(πDt) = ${f(0, P.Dt3).toFixed(3)} M`, ax.X(0.2), ax.Y(f(0, P.Dt3)) - 6, C.accent, 12.5, 'left', 'bottom', 700);
+  }
+});
+
+// ④ 误差函数解
+STEPS.push({
+  tab: ['④ 误差函数解', '渗碳 · 扩散偶'],
+  aT: '', aS: '',
+  bT: '误差函数 erf(β)', bS: '红点 = 当前计算用到的 β',
+  ctl: [['md4', '问题', 0, 1, 1, v => ['半无限长物体(钢件渗碳)', '无限长扩散偶'][v]], ['th4', '渗碳时间 t / h', 0.5, 20, 0.1, v => v.toFixed(1)], ['x4', '离表面距离 x / mm', 0, 1.5, 0.01, v => v.toFixed(2)], ['Cs4', '表面碳浓度 Cs / %', 0.6, 1.4, 0.01, v => v.toFixed(2)], ['C04', '原始含碳量 C₀ / %', 0, 0.5, 0.01, v => v.toFixed(2)], ['Cg4', '渗层界限碳浓度 C / %', 0.2, 0.9, 0.01, v => v.toFixed(2)], ['sup4', '叠加思想(显示组成误差函数的薄层)', 0, 1, 1, v => v ? '显示' : '隐藏']],
+  lesson: () => { const D = 1.61e-12, t = P.th4 * 3600, x = P.x4 / 1000, b = x / (2 * Math.sqrt(D * t)), C = P.Cs4 - (P.Cs4 - P.C04) * erf(b), eta = ierf(clamp((P.Cs4 - P.Cg4) / (P.Cs4 - P.C04), 0, 0.9999)), dep = 2 * eta * Math.sqrt(D * t) * 1000; return `<h3>④ ${T('误差函数')}解</h3>
+<p><b>(1)半无限长物体</b>:t 时间内试样表面浓度 Cs 保持不变,原始浓度 C₀,试样数学上“无限”厚。条件:t = 0 时 x &gt; 0 处 C = C₀;t ≥ 0 时 x = 0 处 C = Cs,x = ∞ 处 C = C₀。解为</p>
+<div class="chain"><div class="q">C(x, t) = Cs − (Cs − C₀) erf(x / 2√(Dt))(4-14)</div><div>erf(β) = (2/√π)∫₀^β exp(−η²)dη,β = x/2√(Dt),可查表 4-1。</div></div>
+<p><b>(2)${T('扩散偶')}</b>:浓度为 C₁、C₂ 的两块“无限”大试样对接(图 4-4):</p>
+<div class="chain"><div class="q">C(x, t) = (C₁ + C₂)/2 + (C₁ − C₂)/2 · erf(x / 2√(Dt))(4-15)</div></div>
+<p><b>为什么是误差函数?</b>可以把半边的初始浓度看成无数个薄层源,每个薄层都按第 ③ 步的高斯解扩散,叠加(积分)起来就是误差函数(打开“叠加思想”看)。</p>
+<p><b>钢件渗碳算例</b>:930 ℃ 碳在 γ-Fe 中 D = 1.61×10⁻¹² m²/s(书中数值)。当前 t = ${P.th4.toFixed(1)} h,x = ${P.x4.toFixed(2)} mm:β = x / 2√(Dt) = ${b.toFixed(3)},erf(β) = ${erf(b).toFixed(3)},C = ${P.Cs4.toFixed(2)} − (${P.Cs4.toFixed(2)} − ${P.C04.toFixed(2)}) × ${erf(b).toFixed(3)} = <b>${C.toFixed(3)}%</b>。(书中:4 h、0.2 mm、Cs = 1%、C₀ = 0.1% ⇒ β = 0.657,C = 0.418%)</p>
+<p><b>渗层厚度</b>:以给定碳浓度 C 为渗层界限,(Cs − C)/(Cs − C₀) = erf(x/2√(Dt))(4-16),反查得 η = x/2√(Dt) = ${eta.toFixed(3)},于是 <b>x = 2η√(Dt)</b>(4-17)= ${dep.toFixed(3)} mm。渗层厚度与渗碳时间及扩散系数的<b>平方根</b>成正比——时间加倍,渗层只增厚到 √2 倍。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, md = P.md4; $('aTitle').textContent = md ? '扩散偶的浓度分布随时间变化(图 4-4)' : '渗碳层中的碳浓度分布 C(x)'; $('aSub').textContent = md ? 'C₁ = 1(右),C₂ = 0(左);t₁ < t₂ < t₃;中点浓度始终为 (C₁ + C₂)/2' : '蓝线 = 当前时间,浅线 = 1、4、16 h;红点 = 当前 x;橙虚线 = 渗层界限';
+    if (!md) { const D = 1.61e-12, ax = axes(g, W, H, { x0: 0, x1: 1.5, y0: 0, y1: 1.5, xl: 'x / mm', yl: 'C / %' }), prof = t => x => P.Cs4 - (P.Cs4 - P.C04) * erf(x / 1000 / (2 * Math.sqrt(D * t * 3600)));
+      [1, 4, 16].forEach(h => curve(g, prof(h), 0, 1.5, ax.X, ax.Y, C.line, 1.4)); curve(g, prof(P.th4), 0, 1.5, ax.X, ax.Y, C.accent, 2.8);
+      if (P.sup4) { const t = P.th4 * 3600; for (let k = 0; k < 14; k++) { const xs = -k * 0.06 - 0.03; curve(g, x => (P.Cs4 - P.C04) * 2 * 0.06 / 1000 / (2 * Math.sqrt(PI * D * t)) * Math.exp(-(((x - xs) / 1000) ** 2) / (4 * D * t)) + P.C04, 0, 1.5, ax.X, ax.Y, '#7048E8', 1, [3, 3]); } txt(g, '紫虚线:表面外侧(镜像)的薄层源各自的高斯分布;它们之和 = 误差函数解', ax.L + 8, ax.T + 22, '#7048E8', 12, 'left', 'top', 700); }
+      const Cv = prof(P.th4)(P.x4); g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(P.x4), ax.Y(Cv), 6, 0, TAU); g.fill(); pill(g, `C = ${Cv.toFixed(3)}%`, ax.X(P.x4) + 40, ax.Y(Cv) - 16, C.gap);
+      g.strokeStyle = '#E67700'; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(ax.L, ax.Y(P.Cg4)); g.lineTo(ax.L + ax.pw, ax.Y(P.Cg4)); g.stroke(); g.setLineDash([]); }
+    else { const ax = axes(g, W, H, { x0: -3, x1: 3, y0: 0, y1: 1.05, xl: 'x', yl: 'C' }); [0.05, 0.3, 1.2].forEach((Dt, i) => curve(g, x => 0.5 + 0.5 * erf(x / (2 * Math.sqrt(Dt))), -3, 3, ax.X, ax.Y, [C.accent, C.c2, '#7048E8'][i], 2.4)); curve(g, x => x < 0 ? 0 : 1, -3, 3, ax.X, ax.Y, C.muted, 1.2, [4, 4]); txt(g, 't₁', ax.X(0.15), ax.Y(0.72), C.accent, 13, 'left', 'middle', 700); txt(g, 't₂', ax.X(0.6), ax.Y(0.75), C.c2, 13, 'left', 'middle', 700); txt(g, 't₃', ax.X(1.4), ax.Y(0.78), '#7048E8', 13, 'left', 'middle', 700); }
+  },
+  drawB(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0, x1: 2.7, y0: 0, y1: 1.05, xl: 'β', yl: 'erf(β)' }); curve(g, erf, 0, 2.7, ax.X, ax.Y, C.accent, 2.4);
+    const D = 1.61e-12, b = P.x4 / 1000 / (2 * Math.sqrt(D * P.th4 * 3600)); if (!P.md4 && b < 2.7) { g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(b), ax.Y(erf(b)), 6, 0, TAU); g.fill(); txt(g, `erf(${b.toFixed(3)}) = ${erf(b).toFixed(4)}`, ax.X(b) + 8, ax.Y(erf(b)) + 6, C.gap, 12.5, 'left', 'top', 700); }
+  }
+});
+
+// ⑤ 正弦解
+STEPS.push({
+  tab: ['⑤ 正弦解', '铸件均匀化退火'],
+  aT: '晶内偏析按正弦波处理(图 4-5):C(x, t) = A exp(−4π²Dt/l²) sin(2πx/l) + C平均', aS: 'l 近似看作晶粒平均直径(偏析波长);动画中时间自动前进',
+  bT: '振幅随时间的衰减', bS: '虚线 = 降到原振幅的 1%',
+  ctl: [['l5', '偏析波长 l / μm', 10, 300, 1, v => v.toFixed(0)], ['D5', '扩散系数 D / (10⁻¹⁴ m²/s)', 0.1, 10, 0.1, v => v.toFixed(1)]],
+  btn: [['从头播放', () => { P.tt5 = 0; }]],
+  tick(dt) { const t99 = 0.467 * (P.l5 * 1e-6) ** 2 / (P.D5 * 1e-14); P.tt5 = (P.tt5 + dt * t99 / 6) % (t99 * 1.2); },
+  lesson: () => { const t99 = 0.467 * (P.l5 * 1e-6) ** 2 / (P.D5 * 1e-14); return `<h3>⑤ 正弦解</h3>
+<p>成分不均匀的材料中(如铸造合金的晶内偏析),若浓度沿某方向呈正弦分布 C(x) = C平均 + A sin(2πx/l),在高温加热 t 时间后:</p>
+<div class="chain"><div class="q">C(x, t) = A exp(−4π²Dt / l²) sin(2πx/l) + C平均(4-18)</div><div>可代入 ∂C/∂t = D ∂²C/∂x² 验证:sin 的二阶导数是 −(2π/l)² sin,所以振幅按 exp(−4π²Dt/l²) 衰减。A exp(−4π²Dt/l²) 是晶粒中心与晶界附近溶质浓度差的 1/2。</div><div>规定退火后浓度波动减至原来的 1%:exp(−4π²Dt/l²) = 0.01 ⇒ <b>t = 0.467 l²/D</b></div></div>
+<p><b>结论</b>:晶粒越细小(l 越小),偏析元素的扩散系数越大,均匀化越快——所需时间与 l² 成正比,晶粒尺寸减半,时间缩短到 1/4。</p>
+<p><b>当前</b>:l = ${P.l5} μm,D = ${P.D5.toFixed(1)}×10⁻¹⁴ m²/s ⇒ 降到 1% 需 t = ${t99 > 3600 ? (t99 / 3600).toFixed(2) + ' h' : t99.toFixed(0) + ' s'}。</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, t = P.tt5, amp = Math.exp(-4 * PI * PI * P.D5 * 1e-14 * t / (P.l5 * 1e-6) ** 2), ax = axes(g, W, H, { x0: 0, x1: 2, y0: -1.2, y1: 1.2, xl: 'x / l', yl: 'C − C平均' });
+    curve(g, x => Math.sin(TAU * x), 0, 2, ax.X, ax.Y, C.line, 1.4, [4, 4]); curve(g, x => amp * Math.sin(TAU * x), 0, 2, ax.X, ax.Y, C.accent, 2.8);
+    [0.25, 1.25].forEach(x => { arrow(g, ax.X(x), ax.Y(amp) + 6, ax.X(x + 0.5), ax.Y(-amp) - 6, '#E67700', 2); });
+    txt(g, `t = ${t > 3600 ? (t / 3600).toFixed(2) + ' h' : t.toFixed(0) + ' s'},振幅 = ${(amp * 100).toFixed(1)}% A`, ax.L + 8, ax.T + 4, C.ink, 13, 'left', 'top', 700); txt(g, '晶粒中心(偏析高)', ax.X(0.25), ax.Y(1.05), C.muted, 11, 'center', 'bottom'); txt(g, '晶界附近', ax.X(0.75), ax.Y(-1.05), C.muted, 11, 'center', 'top');
+  },
+  drawB(o) {
+    const g = o.g, t99 = 0.467 * (P.l5 * 1e-6) ** 2 / (P.D5 * 1e-14), ax = axes(g, o.w, o.h, { x0: 0, x1: 1.2, y0: 0, y1: 1, xl: 't / t₁%', yl: '振幅 / A' });
+    curve(g, x => Math.exp(-4 * PI * PI * 0.467 / (4 * PI * PI * 0.467) * x * Math.log(100)), 0, 1.2, ax.X, ax.Y, C.accent, 2.4); g.strokeStyle = C.muted; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(ax.L, ax.Y(0.01)); g.lineTo(ax.L + ax.pw, ax.Y(0.01)); g.stroke(); g.setLineDash([]);
+    const x = P.tt5 / t99; g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(x), ax.Y(Math.exp(-x * Math.log(100))), 6, 0, TAU); g.fill();
+  }
+});
+
+// ⑥ 扩散机制
+const MECH = ['间隙机制', '填隙机制(共线)', '填隙机制(非共线)', '空位机制', '直接换位', '环形换位'];
+STEPS.push({
+  tab: ['⑥ 扩散的微观机制', '间隙 · 填隙 · 空位 · 换位'],
+  aT: '原子跳动的几种方式(二维示意)', aS: '动画循环播放;注意跳动时周围原子被挤开的瞬时畸变',
+  bT: '各机制对比', bS: '',
+  ctl: [['mech6', '机制', 0, 5, 1, v => MECH[v]]],
+  lesson: () => `<h3>⑥ 扩散的微观机制</h3>
+<p>曾提出过多种扩散机制,目前普遍接受的是间隙机制、填隙机制和空位机制。</p>
+<div class="chain"><div><b>1. ${T('间隙机制')}</b>(直接间隙机制):间隙固溶体中,溶质原子从一个间隙位置跳到相邻间隙位置(图 4-6:fcc 的八面体间隙,1 → 2)。跳动时必须把阵点上的原子 3、4 及其上下侧相邻原子挤开,使晶格发生局部瞬时畸变,这部分畸变能就是跳动所需克服的势垒。H、N、O、C 等原子在金属中以间隙机制扩散。</div>
+<div><b>2. ${T('填隙机制')}</b>(间接间隙机制):两个原子同时易位运动,一个是间隙原子,另一个是阵点上的原子:间隙原子把阵点原子挤到间隙位置,自己进入阵点。按约束不同分为沿 A→B→C 的<b>共线跳动</b>和沿 A→B→D 的<b>非共线跳动</b>(图 4-7)。常出现在离子材料中,如萤石结构中的阴离子。</div>
+<div><b>3. ${T('空位机制')}</b>:置换固溶体中,阵点上的原子与相邻空位交换位置而迁移,相当于空位向相反方向移动,也叫空位扩散(图 4-8:原子从 3 跳到空位 4,画影线的 4 个原子需偏离平衡位置)。速率取决于邻近空位的原子是否有越过势垒的自由焓,也取决于<b>空位浓度</b>。纯金属的自扩散也通过空位机制进行。</div>
+<div><b>4. 其他</b>:${T('直接换位')}(两个邻近原子直接交换,点阵瞬时畸变很大,只在非晶态合金中出现);${T('环形换位')}(势垒较低,但需要大量原子合作,不易实现)。</div></div>
+<p>原子从一个阵点跳到另一个阵点都要越过势垒,跳动方式必然选择势垒最低的途径。不同固溶体、不同晶体中,原子以不同的机制扩散。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, s = Math.min(W / 12, H / 5.6), cx = W / 2, cy = H / 2, R = s * 0.42, m = P.mech6, ph = ease(clamp(((P.t * 0.4) % 1.3), 0, 1));
+    const sites = []; for (let i = -6; i <= 6; i++) for (let j = -2; j <= 2; j++) sites.push([i, j]);
+    const X = i => cx + i * s, Y = j => cy + j * s; const moved = new Map();
+    const push = (i, j) => { const d = Math.sin(PI * ph) * s * 0.12; return d; };
+    if (m === 0) { sites.forEach(([i, j]) => { let x = X(i), y = Y(j); const mx = lerp(-0.5, 0.5, ph); if (Math.abs(i - 0) <= 1 && j === 0 || (i === 0 && Math.abs(j) === 1)) { } if (j === 0 && i === 0) { x += 0; } const dx = x - X(mx), dy = y - Y(-0.5 + 0 * ph); sphere(g, x + (Math.hypot(dx, dy) < s * 1.1 ? dx / Math.hypot(dx, dy) * Math.sin(PI * ph) * s * 0.12 : 0), y + (Math.hypot(dx, dy) < s * 1.1 ? dy / Math.hypot(dx, dy) * Math.sin(PI * ph) * s * 0.12 : 0), R, '#5E6072', 0.8); }); sphere(g, X(lerp(-0.5, 0.5, ph)), Y(-0.5), R * 0.42, '#E03131', 1, '1'); txt(g, '1 → 2', X(0), Y(-2.6), C.ink, 14, 'center', 'middle', 700); }
+    else if (m === 1 || m === 2) { sites.forEach(([i, j]) => { if (i === 0 && j === 0) return; sphere(g, X(i), Y(j), R, '#5E6072', 0.8); }); const A = [-0.5, -0.5], B = [0, 0], Cc = m === 1 ? [0.5, 0.5] : [0.5, -0.5]; const a = ph < 0.5 ? lerp(A[0], B[0], ph * 2) : B[0], ay = ph < 0.5 ? lerp(A[1], B[1], ph * 2) : B[1]; const b = ph < 0.5 ? 0 : lerp(B[0], Cc[0], (ph - 0.5) * 2), by = ph < 0.5 ? 0 : lerp(B[1], Cc[1], (ph - 0.5) * 2); sphere(g, X(b), Y(by), R, '#1C7ED6', 1, 'B'); sphere(g, X(a), Y(ay), R * 0.95, '#E03131', 1, 'A'); txt(g, m === 1 ? 'A 把 B 沿同一直线挤到 C' : 'A 把 B 挤到不共线的 D', X(0), Y(-2.6), C.ink, 14, 'center', 'middle', 700); }
+    else if (m === 3) { sites.forEach(([i, j]) => { if (i === 1 && j === 0) return; if (i === 0 && j === 0) return; const near = Math.abs(i - 0.5) <= 1 && Math.abs(j) <= 1 && !(j === 0); const d = near ? Math.sin(PI * ph) * s * 0.1 * Math.sign(j) : 0; sphere(g, X(i), Y(j) + d, R, '#5E6072', near ? 0.95 : 0.75); }); const x = lerp(0, 1, ph); g.strokeStyle = C.gap; g.setLineDash([4, 3]); g.lineWidth = 2; g.beginPath(); g.arc(X(1 - x), Y(0), R, 0, TAU); g.stroke(); g.setLineDash([]); sphere(g, X(x), Y(0), R, '#E03131', 1, '3'); txt(g, '原子 3 → 空位 4,空位反向移动', X(0), Y(-2.6), C.ink, 14, 'center', 'middle', 700); }
+    else if (m === 4) { sites.forEach(([i, j]) => { if (j === 0 && (i === 0 || i === 1)) return; const near = Math.abs(i - 0.5) <= 1.5 && Math.abs(j) <= 1; sphere(g, X(i) + (near ? Math.sign(i - 0.5) * Math.sin(PI * ph) * s * 0.18 : 0), Y(j) + (near ? Math.sign(j) * Math.sin(PI * ph) * s * 0.18 : 0), R, '#5E6072', 0.8); }); const a = ph * PI; sphere(g, X(0.5 - 0.5 * Math.cos(a)), Y(0) - Math.sin(a) * s * 0.45, R, '#E03131', 1); sphere(g, X(0.5 + 0.5 * Math.cos(a)), Y(0) + Math.sin(a) * s * 0.45, R, '#1C7ED6', 1); txt(g, '两原子直接交换:周围原子被大幅挤开', X(0), Y(-2.6), C.ink, 14, 'center', 'middle', 700); }
+    else { sites.forEach(([i, j]) => { if ((i === 0 || i === 1) && (j === 0 || j === -1)) return; sphere(g, X(i), Y(j), R, '#5E6072', 0.8); }); const ring = [[0, 0], [1, 0], [1, -1], [0, -1]]; const cols = ['#E03131', '#1C7ED6', '#2B8A3E', '#E67700']; ring.forEach((p, k) => { const a0 = Math.atan2(p[1] + 0.5, p[0] - 0.5), a = a0 + ph * PI / 2, r = Math.SQRT1_2; sphere(g, X(0.5 + r * Math.cos(a)), Y(-0.5 + r * Math.sin(a)), R, cols[k], 1); }); txt(g, '四个原子同时转动换位', X(0), Y(-2.6), C.ink, 14, 'center', 'middle', 700); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, rows = [['间隙', '小原子在间隙中跳', 'H、N、O、C 在金属中', '低'], ['填隙', '挤走阵点原子', '离子晶体(如萤石阴离子)', '中'], ['空位', '与空位换位', '置换固溶体、纯金属自扩散', '中(需空位)'], ['直接换位', '两原子对换', '非晶态合金', '很高'], ['环形换位', '多原子成环转动', '难以实现', '较低但需协同']];
+    const hi = [0, 1, 1, 2, 3, 4][P.mech6]; rows.forEach((r, i) => { const y = H * (0.1 + i * 0.19); txt(g, r[0], 8, y, i === hi ? C.accent : C.ink, 14, 'left', 'middle', 700); txt(g, r[1] + ';' + r[2], 8, y + 18, C.muted, 12, 'left', 'middle'); txt(g, '势垒 ' + r[3], W - 8, y, i === hi ? C.accent : C.muted, 12, 'right', 'middle', 700); });
+  }
+});
+
+// ⑦ 无规行走与相关效应
+const NW = 400; let RW = null;
+function init7() { RW = []; for (let k = 0; k < NW; k++) { const d = [[1, 0], [-1, 0], [0, 1], [0, -1]][k % 4]; RW.push({ x: 0, y: 0, vx: d[0], vy: d[1], n: 0 }); } RW.hist = []; RW.steps = 0; }
+STEPS.push({
+  tab: ['⑦ 无规行走与相关效应', '⟨R²⟩ = n r² · 相关因子 f'],
+  aT: '', aS: '',
+  bT: '均方位移 ⟨R²⟩ 与跳动次数 n', bS: '点 = 模拟,实线 = 无规行走 ⟨R²⟩ = n r²',
+  ctl: [['md7', '模型', 0, 1, 1, v => ['完全无规行走', '空位机制的示踪原子(二维正方点阵)'][v]]],
+  btn: [['重新开始', init7]],
+  enter() { init7(); },
+  tick(dt) { if (!RW) init7(); const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]]; RW.steps++;
+    if (!P.md7) { for (let s = 0; s < 3; s++) RW.forEach(w => { const d = D4[Math.random() * 4 | 0]; w.x += d[0]; w.y += d[1]; w.n++; }); }
+    else RW.forEach(w => { for (let k = 0; k < 4000; k++) { const d = D4[Math.random() * 4 | 0], nx = w.vx + d[0], ny = w.vy + d[1]; if (nx === 0 && ny === 0) { w.x += w.vx; w.y += w.vy; w.n++; w.vx = -w.vx; w.vy = -w.vy; return; } w.vx = nx; w.vy = ny; } const d = D4[Math.random() * 4 | 0]; w.vx = d[0]; w.vy = d[1]; });
+    let R2 = 0, n = 0; RW.forEach(w => { R2 += w.x * w.x + w.y * w.y; n += w.n; }); RW.hist.push([n / NW, R2 / NW]); if (RW.hist.length > 400) RW.hist.shift(); },
+  lesson: () => { let f = '—'; if (RW && RW.hist.length) { const [n, r2] = RW.hist[RW.hist.length - 1]; if (n > 5) f = (r2 / n).toFixed(3); } return `<h3>⑦ ${T('无规行走')}与${T('相关效应')}</h3>
+<p>统计地看,某一时刻大部分原子在振动,个别原子在跳动;对一个原子来说,大部分时间在振动,某一时刻发生跳动,跳动是随机的。设一个原子作了 n 次跳动,位移 R_n = Σ rᵢ,两边自乘再对大量原子求平均:</p>
+<div class="chain"><div class="q">⟨R_n²⟩ = Σ⟨rᵢ²⟩ + 2ΣΣ⟨rᵢ·r_{i+j}⟩(4-21)</div><div>完全无规行走时,每次跳动方向与前次无关,对任一点积 rᵢ·r_{i+j} 总存在符号相反的另一点积,第二项为零:⟨R_n²⟩ = Σ⟨rᵢ²⟩(4-22)。立方点阵 |rᵢ| = r:<b>⟨R_n²⟩ = n r²,√⟨R_n²⟩ = r√n</b>(4-24、4-25)。</div><div>跳动频率 Γ,n = Γt ⇒ √⟨R_n²⟩ = r√(Γt)(4-26):<b>平均迁移距离与时间的平方根成正比</b>——这就是渗层厚度 ∝ √t 的微观原因。</div></div>
+<p><b>相关效应</b>:多数情况下原子跳动要借助缺陷。空位机制中,示踪原子刚与空位换位后,那个空位仍在它旁边,下一次跳动很可能把前一次抵消(概率约 2/g,g 为配位数),所以两次跳动方向相关。定义${T('相关因子')}:</p>
+<div class="chain"><div class="q">f = lim [1 + 2ΣΣ⟨rᵢ·r_{i+j}⟩ / Σ⟨rᵢ²⟩](4-23),√⟨R²实际⟩ = √(f⟨R²无规⟩) = r√(fΓt)(4-27)</div><div>表 4-2:正方形平面点阵空位机制 f = 1/(π−1) = 0.467;蜂窝 1/3;金刚石 1/2;体心立方 0.727;简单立方 0.653;面心立方 0.781;间隙机制 f = 1(间隙原子周围几乎都是空的间隙)。</div></div>
+<p><b>模拟</b>:${P.md7 ? `400 个示踪原子,每个旁边有一个空位,空位随机乱走,碰到示踪原子才与它换位(空位走太远时视为另一个空位从随机方向到来)。实测 f = ⟨R²⟩/(n r²) ≈ <b>${f}</b>(理论 0.467,模拟越久越准)。` : `400 个原子完全无规地跳,⟨R²⟩/(n r²) ≈ <b>${f}</b>(理论 1)。`}</p>`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h; $('aTitle').textContent = P.md7 ? '空位机制:示踪原子只能和空位换位' : '400 个原子从原点出发的无规行走'; $('aSub').textContent = '点 = 每个原子当前位置;圆 = 半径 √⟨R²⟩'; if (!RW) return;
+    const L0 = RW.hist.length ? Math.sqrt(RW.hist[RW.hist.length - 1][1]) : 1, s = Math.min(W, H) / (7 * Math.max(4, L0)), cx = W / 2, cy = H / 2; g.fillStyle = C.accent; g.globalAlpha = .55; RW.forEach(w => { g.beginPath(); g.arc(cx + w.x * s, cy + w.y * s, 2.4, 0, TAU); g.fill(); }); g.globalAlpha = 1;
+    const last = RW.hist[RW.hist.length - 1]; if (last) { g.strokeStyle = C.gap; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, Math.sqrt(last[1]) * s, 0, TAU); g.stroke(); txt(g, `平均跳动次数 n = ${last[0].toFixed(0)},√⟨R²⟩ = ${Math.sqrt(last[1]).toFixed(1)} r,r√n = ${Math.sqrt(last[0]).toFixed(1)} r`, 10, 8, C.ink, 13, 'left', 'top', 700); }
+    if (P.md7) { const w = RW[0]; if (Math.abs(w.vx) + Math.abs(w.vy) < 6) sphere(g, cx + (w.x + w.vx) * s, cy + (w.y + w.vy) * s, 1, '#fff', 0); sphere(g, cx + w.x * s, cy + w.y * s, 6, '#E03131', 1); g.strokeStyle = C.gap; g.setLineDash([3, 2]); g.beginPath(); g.arc(cx + (w.x + w.vx) * s, cy + (w.y + w.vy) * s, 6, 0, TAU); g.stroke(); g.setLineDash([]); }
+    if (RW.steps % 20 === 0 && cur === 6) refreshLesson();
+  },
+  drawB(o) {
+    const g = o.g; if (!RW || !RW.hist.length) return; const nm = Math.max(10, RW.hist[RW.hist.length - 1][0]), ax = axes(g, o.w, o.h, { x0: 0, x1: nm, y0: 0, y1: nm * 1.2, xl: 'n', yl: '⟨R²⟩ / r²' });
+    curve(g, n => n, 0, nm, ax.X, ax.Y, C.muted, 1.5); if (P.md7) { curve(g, n => n / (PI - 1), 0, nm, ax.X, ax.Y, C.c2, 1.5, [5, 4]); txt(g, 'f = 1/(π−1)', ax.X(nm * 0.9), ax.Y(nm * 0.9 / (PI - 1)) + 6, C.c2, 12, 'right', 'top', 700); }
+    g.fillStyle = C.accent; RW.hist.forEach(([n, r2], i) => { if (i % 4) return; g.beginPath(); g.arc(ax.X(n), ax.Y(r2), 2.2, 0, TAU); g.fill(); });
+  }
+});
+
+// ⑧ 原子跳动与扩散系数的微观表达式
+STEPS.push({
+  tab: ['⑧ 扩散系数的微观表达式', 'D = PΓλ² · D₀ exp(−Q/kT)'],
+  aT: '相邻两个晶面 Ⅰ、Ⅱ 之间的原子跳动(图 4-12)', aS: '晶面 Ⅰ 上原子多,跳过去的就多;净通量 J = (n₁ − n₂)PΓ',
+  bT: '间隙原子的自由焓与位置(图 4-13):只有 G ≥ G₂ 的原子能跳', bS: '阴影 = 能越过势垒的原子比例 exp(−ΔG/kT)',
+  ctl: [['T8', '温度(相对,kT/ΔG)', 0.1, 1, 0.01, v => v.toFixed(2)]],
+  tick(dt) { this._h = this._h || []; const r = 6 * Math.exp(-1 / P.T8) / Math.exp(-1 / 0.5); if (Math.random() < r * dt * 3) this._h.push({ d: Math.random() < 0.7 ? 1 : -1, p: 0, y: Math.random() }); this._h.forEach(h => h.p += dt * 2); this._h = this._h.filter(h => h.p < 1); },
+  lesson: () => `<h3>⑧ 原子跳动与扩散系数的微观表达式</h3>
+<p>晶面 Ⅰ、Ⅱ 相邻平行,面积为 1,分别含 n₁、n₂ 个溶质原子,跳动频率为 Γ,由 Ⅰ 跳到 Ⅱ 和由 Ⅱ 跳到 Ⅰ 的几率 P 相同。δt 时间内:</p>
+<div class="chain"><div class="q">N_{Ⅰ→Ⅱ} = n₁PΓδt,N_{Ⅱ→Ⅰ} = n₂PΓδt ⇒ J = (n₁ − n₂)PΓ(4-30)</div><div>晶面间距 λ,体积浓度 C₁ = n₁/λ,C₂ = n₂/λ = C₁ + λ ∂C/∂x ⇒ n₁ − n₂ = −λ² ∂C/∂x(4-33)</div><div class="q">J = −PΓλ² ∂C/∂x,与菲克第一定律对照:<b>D = PΓλ²</b>(4-35)</div><div>P 与扩散机制及点阵类型有关,所以给定晶体中不同晶向的 D 不同;Γ 与温度有关,所以 D 是温度的函数。</div></div>
+<p><b>宏观扩散是原子跳动累积的结果</b>:无附加条件时原子无规跳动不能产生宏观定向扩散,但有浓度差时,高浓度一侧跳过去的原子总比跳回来的多——像醉汉回家,脚步紊乱,宏观方向仍确定为他的家。</p>
+<p><b>跳动频率与激活能</b>:间隙原子从平衡位置 1 跳到 2 必须越过势垒 G₂ − G₁ = ΔG。按麦克斯韦–玻尔兹曼分布,n₂/n₁ = exp(−ΔG/kT),n₁ ≈ N ⇒ 能跳的原子分数 n₂/N = exp(−ΔG/kT)(4-39)。最近邻间隙数 Z,振动频率 ν:</p>
+<div class="chain"><div class="q">Γ = νZ exp(−ΔG/kT)(4-40) ⇒ D = λ²νPZ exp(−ΔG/kT)(4-41)</div><div>ΔG = ΔH − TΔS ≈ ΔE − TΔS ⇒ D = [λ²νPZ exp(ΔS/k)] exp(−ΔE/kT),令 D₀ = λ²νPZ exp(ΔS/k):<b>D = D₀ exp(−ΔE/kT)</b>(4-43)。D₀ 叫${T('扩散常数')},ΔE 叫${T('扩散激活能')},常用 Q 表示。</div><div><b>空位扩散</b>还要等待空位:空位浓度 C_v = exp[−(ΔE_v/T − ΔS_v)/k](4-44),Γ = νZC_v exp(−ΔG/kT) ⇒ <b>D = D₀ exp[−(ΔE_v + ΔE)/kT]</b>(4-46)。多出一项空位形成能,所以<b>空位机制比间隙机制需要更大的扩散激活能</b>。</div></div>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, xI = W * 0.35, xII = W * 0.65, r = (s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296))(5);
+    [[xI, 14, 'Ⅰ', 'n₁'], [xII, 6, 'Ⅱ', 'n₂']].forEach(([x, n, l, nl]) => { g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(x, 20); g.lineTo(x, H - 30); g.stroke(); txt(g, `晶面 ${l}(${nl} = ${n})`, x, 14, C.ink, 13, 'center', 'middle', 700); for (let k = 0; k < n; k++) sphere(g, x, 34 + r() * (H - 80), 6, C.accent, 1); });
+    (this._h || []).forEach(h => { const a = h.d > 0 ? xI : xII, b = h.d > 0 ? xII : xI, x = lerp(a, b, ease(h.p)), y = 34 + h.y * (H - 80) - Math.sin(PI * h.p) * 20; sphere(g, x, y, 6, h.d > 0 ? C.c2 : C.gap, 1); });
+    txt(g, 'λ', (xI + xII) / 2, H - 16, C.ink, 14, 'center', 'middle', 700); arrow(g, xI, H - 26, xII, H - 26, C.muted, 1.2); arrow(g, xII, H - 26, xI, H - 26, C.muted, 1.2);
+    txt(g, '绿:Ⅰ → Ⅱ  红:Ⅱ → Ⅰ  (前者多)', W - 10, H - 6, C.muted, 12, 'right', 'bottom');
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, ax = axes(g, W, H, { x0: 0, x1: 3, y0: 0, y1: 1.3, xl: 'x', yl: 'G' }), G = x => 0.5 - 0.5 * Math.cos(TAU * (x - 0.5));
+    curve(g, G, 0, 3, ax.X, ax.Y, C.accent, 2.4); const kT = P.T8, frac = Math.exp(-1 / kT);
+    g.fillStyle = C.gap; g.globalAlpha = .25; g.fillRect(ax.L, ax.Y(1.3), ax.pw, ax.Y(1) - ax.Y(1.3)); g.globalAlpha = 1;
+    txt(g, 'G₂(势垒顶)', ax.L + ax.pw - 4, ax.Y(1) - 4, C.gap, 12, 'right', 'bottom', 700); txt(g, 'G₁', ax.L + 4, ax.Y(0) - 4, C.ink, 12, 'left', 'bottom', 700);
+    for (let k = 0; k < 40; k++) { const e = -kT * Math.log(Math.random() + 1e-9), x = 0.5 + (k % 3) + (Math.random() - 0.5) * 0.3; if (e < 1.3) { g.fillStyle = e > 1 ? C.gap : C.c2; g.beginPath(); g.arc(ax.X(x), ax.Y(Math.min(e, 1.28)), 3, 0, TAU); g.fill(); } }
+    txt(g, `能越过势垒的分数 exp(−ΔG/kT) = ${sci(frac)}`, ax.L + 6, ax.T + 4, C.ink, 12.5, 'left', 'top', 700);
+  }
+});
+
+// ⑨ 扩散系数与温度
+const SYS = [['C', 'γ-Fe', 2.0, 140], ['C', 'α-Fe', 0.20, 84], ['Fe', 'α-Fe', 19, 239], ['Fe', 'γ-Fe', 1.8, 270], ['Ni', 'γ-Fe', 4.4, 283], ['Mn', 'γ-Fe', 5.7, 277], ['Cu', 'Al', 0.84, 136], ['Zn', 'Cu', 2.1, 171], ['Ag', 'Ag(体积扩散)', 1.2, 190], ['Ag', 'Ag(晶界扩散)', 1.4, 96]];
+const D9 = (s, T) => s[2] * 1e-5 * Math.exp(-s[3] * 1e3 / (Rg * T));
+STEPS.push({
+  tab: ['⑨ 扩散系数与温度', 'ln D − 1/T 直线'],
+  aT: 'ln D 与 1/T 呈直线关系(表 4-3 的扩散系统)', aS: '截距 = ln D₀,斜率 = −Q′/R;粗线 = 选中的系统',
+  bT: '不同溶质原子在 γ-Fe 中的扩散激活能(表 4-4)', bS: '间隙型(N、C、H)比置换型小得多',
+  ctl: [['sys9', '扩散系统', 0, SYS.length - 1, 1, v => SYS[v][0] + ' 在 ' + SYS[v][1] + ' 中'], ['Tc9', '温度 / ℃', 300, 1300, 1, v => v.toFixed(0)]],
+  lesson: () => { const s = SYS[P.sys9], TK = P.Tc9 + 273, D = D9(s, TK), c = SYS[0]; return `<h3>⑨ 扩散系数与温度:${T('阿累尼乌斯方程')}</h3>
+<div class="chain"><div class="q">D = D₀ exp(−Q/kT)(4-47a)或 D = D₀ exp(−Q′/RT)(4-47b)</div><div>Q 为单个原子的激活能(eV),Q′ 为每摩尔原子的激活能(J/mol),R = 8.314 J/(mol·K)。D₀ 和 Q 随成分和结构而变,与温度无关。</div><div class="q">ln D = ln D₀ − Q′/RT(4-48b):ln D 对 1/T 是直线,截距 ln D₀,斜率 −Q′/R</div><div>在几个不同温度测得 D,作 ln D–1/T 直线外推:1/T = 0 时 ln D = ln D₀;−tanα = Q′/R(图 4-14 金在铅中)。</div></div>
+<p><b>温度的影响何等突出</b>:碳在 γ-Fe 中 D₀ = 2.0×10⁻⁵ m²/s,Q′ = 140 kJ/mol,D(1200 K) = ${D9(c, 1200).toExponential(3)} m²/s,D(1300 K) = ${D9(c, 1300).toExponential(3)} m²/s,温度只升高 100 K,D 增大约 ${(D9(c, 1300) / D9(c, 1200)).toFixed(1)} 倍。所以生产中各种受扩散控制的过程都必须认真考虑温度的影响。</p>
+<p><b>当前</b>:${s[0]} 在 ${s[1]} 中,D₀ = ${s[2]}×10⁻⁵ m²/s,Q′ = ${s[3]} kJ/mol,T = ${TK} K ⇒ <b>D = ${D.toExponential(3)} m²/s</b>。</p>`; },
+  drawA(o) {
+    const g = o.g, ax = axes(g, o.w, o.h, { x0: 0.6, x1: 1.8, y0: -50, y1: -18, xl: '1000 / T  (K⁻¹)', yl: 'ln(D / m²·s⁻¹)' });
+    SYS.forEach((s, i) => { if (i === P.sys9) return; curve(g, x => Math.log(D9(s, 1000 / x)), 0.6, 1.8, ax.X, ax.Y, C.line, 1.2); });
+    const s = SYS[P.sys9]; curve(g, x => Math.log(D9(s, 1000 / x)), 0.6, 1.8, ax.X, ax.Y, C.accent, 3); const x = 1000 / (P.Tc9 + 273); g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(x), ax.Y(Math.log(D9(s, P.Tc9 + 273))), 6, 0, TAU); g.fill();
+    txt(g, `${s[0]} 在 ${s[1]} 中:斜率 −Q′/R = −${(s[3] * 1e3 / Rg / 1000).toFixed(1)}×10³ K`, ax.L + 8, ax.T + 4, C.accent, 12.5, 'left', 'top', 700);
+  },
+  drawB(o) {
+    const g = o.g, d = [['Al', 184], ['Ni', 282.5], ['Mn', 276], ['Cr', 335], ['Mo', 247], ['W', 261.5], ['N', 146], ['C', 134], ['H', 42]], ax = axes(g, o.w, o.h, { x0: 0, x1: 9, y0: 0, y1: 360, xl: '', yl: 'Q′ / (kJ/mol)', xt: d.map((q, i) => [i + 0.5, q[0]]) });
+    d.forEach(([n, q], i) => { g.fillStyle = i >= 6 ? C.c2 : C.accent; g.globalAlpha = .6; g.fillRect(ax.X(i + 0.15), ax.Y(q), ax.X(0.7) - ax.X(0), ax.Y(0) - ax.Y(q)); g.globalAlpha = 1; txt(g, q, ax.X(i + 0.5), ax.Y(q) - 3, C.ink, 11, 'center', 'bottom', 700); });
+    txt(g, '置换型', ax.X(3), ax.T + 8, C.accent, 12, 'center', 'top', 700); txt(g, '间隙型', ax.X(7.5), ax.T + 8, C.c2, 12, 'center', 'top', 700);
+  }
+});
+
+// ⑩ 扩散系数的测定(含玻尔兹曼–俣野法)
+const BM = (() => { const N = 401, L = 1, h = 2 * L / (N - 1), Df = c => 0.2 + 1.8 * c; let c = new Float64Array(N); for (let i = 0; i < N; i++) c[i] = i < (N - 1) / 2 ? 1 : (i === (N - 1) / 2 ? 0.5 : 0); const dt = 0.2 * h * h / 2, tEnd = 0.012; let t = 0; while (t < tEnd) { const nw = c.slice(); for (let i = 1; i < N - 1; i++) { const Dp = Df((c[i] + c[i + 1]) / 2), Dm = Df((c[i] + c[i - 1]) / 2); nw[i] = c[i] + dt * (Dp * (c[i + 1] - c[i]) - Dm * (c[i] - c[i - 1])) / (h * h); } c = nw; t += dt; } const x = Array.from({ length: N }, (_, i) => -L + i * h);
+  // 俣野平面:∫(x−xm)dC = 0 ⇒ xm = ∫x dC / ∫dC
+  let num = 0, den = 0; for (let i = 0; i < N - 1; i++) { const dC = c[i + 1] - c[i], xm = (x[i] + x[i + 1]) / 2; num += xm * dC; den += dC; } const xM = num / den;
+  function Dmatano(Cs) { let I = 0, xs = null, slope = null; for (let i = N - 1; i > 0; i--) { const c0 = c[i], c1 = c[i - 1]; if (c1 <= Cs) { I += ((x[i] + x[i - 1]) / 2 - xM) * (c1 - c0); } else { const f = (Cs - c0) / (c1 - c0); I += ((x[i] + lerp(x[i], x[i - 1], f)) / 2 - xM) * (Cs - c0); xs = lerp(x[i], x[i - 1], f); slope = (c1 - c0) / (x[i - 1] - x[i]); break; } } return { D: -1 / (2 * tEnd) * (1 / slope) * I, xs, I }; }
+  return { c, x, xM, Df, Dmatano, t: tEnd }; })();
+STEPS.push({
+  tab: ['⑩ 扩散系数的测定', '稳态法 · 示踪原子 · 俣野法'],
+  aT: '', aS: '',
+  bT: '', bS: '',
+  ctl: [['md10', '方法', 0, 2, 1, v => ['稳态扩散:薄壁管渗碳', '示踪原子测自扩散系数', '玻尔兹曼–俣野法求 D(C)'][v]], ['Cs10', '俣野法:选取浓度 C', 0.05, 0.95, 0.01, v => v.toFixed(2)]],
+  lesson: () => { const r = BM.Dmatano(P.Cs10); return `<h3>⑩ 扩散系数的测定</h3>
+<p>测定方法很多(示踪原子法、化学扩散法、弛豫法、核方法等),这里讨论与菲克定律的解有关的方法。</p>
+<div class="chain"><div><b>1. 稳态扩散</b>:长 L、半径 r 的薄壁铁管在 1000 ℃ 保温,管内外通入碳势不同的气氛,足够时间后管壁各点碳浓度不变。单位时间通过管壁的碳量 m/t 为常数,J = m/(2πrLt)(4-49)。由第一定律 m = −D(2πLt) dC/d ln r(4-50)。用剥层分析测出碳浓度沿径向分布,作 C–ln r 曲线(图 4-15)即可求 D。曲线 dC/d ln r 不是常数,说明 D 随浓度变化——只有在稀薄固溶体或小浓度范围内 D 才可看作常数。</div>
+<div><b>2. ${T('自扩散')}系数(示踪原子法)</b>:在试样表面沉积一层很薄的放射性${T('示踪原子')},扩散后等厚切片、测放射性。沉积层厚度比 √(Dt) 小得多时,用高斯解(4-13):ln C = 常数 − x²/4Dt,作 ln C–x² 直线,斜率 −1/4Dt 即得 D(图 4-16)。</div>
+<div><b>3. 恒定扩散系数</b>:扩散偶扩散后切片化学分析(或电子探针)得浓度分布,用误差函数解(4-15)或(4-14)求 D。</div>
+<div><b>4. ${T('玻尔兹曼–俣野法')}</b>(D 随浓度变化):引入 λ = x/√t,把偏微分方程(4-8)化为常微分方程,对 dC 从 C₁ 积分得</div><div class="q">D(C) = −(1/2t)(dx/dC)_C ∫_{C₁}^{C} x dC(4-54)</div><div>又 ∫_{C₁}^{C₂} x dC = 0(4-55):在曲线上找 C_m 点,过该点作垂直于 x 轴的平面(${T('俣野平面')}),使两侧面积相等,作为新原点 x′ = 0,则 D(C) = −(1/2t)(dx′/dC)_C ∫_{C₁}^{C} x′ dC(4-57)。图中阴影面积就是积分值,(dx′/dC) 是曲线在浓度 C 处斜率的倒数。</div></div>
+${P.md10 === 2 ? `<p><b>当前</b>(模拟数据,真实 D(C) = 0.2 + 1.8C):C = ${P.Cs10.toFixed(2)} 处,俣野法求得 D = ${r.D.toFixed(3)},真实值 ${BM.Df(P.Cs10).toFixed(3)}。</p>` : ''}`; },
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md10; $('aTitle').textContent = ['稳态扩散中薄壁管的碳浓度分布(图 4-15,示意)', '示踪原子的浓度分布 C(x)(高斯解)', '扩散偶的浓度分布与俣野平面(图 4-17)'][m]; $('aSub').textContent = ['横轴 −ln r:曲线不是直线 ⇒ D 随浓度变化', '点 = 切片测量值(带随机误差)', '紫线 = 俣野平面(两块阴影面积相等);橙色阴影 = ∫x′dC;红线 = C 处切线'][m];
+    if (m === 0) { const ax = axes(g, W, H, { x0: 0.24, x1: 0.34, y0: 0, y1: 1.6, xl: '−ln r', yl: 'w(C) / %' }); curve(g, u => 1.5 - 1.25 * Math.pow((0.34 - u) / 0.1, 1.7), 0.24, 0.34, ax.X, ax.Y, C.accent, 2.6); }
+    else if (m === 1) { const ax = axes(g, W, H, { x0: 0, x1: 4, y0: 0, y1: 1.05, xl: 'x', yl: 'C/C(0)' }); curve(g, x => Math.exp(-x * x / 4), 0, 4, ax.X, ax.Y, C.accent, 2.4); const r = (s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296))(9); for (let k = 0; k < 15; k++) { const x = k * 0.25 + 0.1, y = Math.exp(-x * x / 4) * (1 + (r() - 0.5) * 0.08); g.fillStyle = C.ink; g.beginPath(); g.arc(ax.X(x), ax.Y(y), 4, 0, TAU); g.fill(); } }
+    else { const ax = axes(g, W, H, { x0: -0.6, x1: 0.6, y0: 0, y1: 1.05, xl: 'x', yl: 'C' }), r = BM.Dmatano(P.Cs10);
+      g.fillStyle = '#E67700'; g.globalAlpha = .28; g.beginPath(); g.moveTo(ax.X(BM.xM), ax.Y(0)); for (let i = BM.c.length - 1; i >= 0; i--) { if (BM.c[i] > P.Cs10) break; if (BM.x[i] < BM.xM) continue; g.lineTo(ax.X(BM.x[i]), ax.Y(BM.c[i])); } g.lineTo(ax.X(Math.max(BM.xM, r.xs)), ax.Y(P.Cs10)); g.lineTo(ax.X(BM.xM), ax.Y(P.Cs10)); g.closePath(); g.fill(); g.globalAlpha = 1;
+      g.strokeStyle = C.accent; g.lineWidth = 2.6; g.beginPath(); BM.c.forEach((c, i) => { const X = ax.X(BM.x[i]), Y = ax.Y(c); if (BM.x[i] < -0.6 || BM.x[i] > 0.6) return; g.lineTo(X, Y); }); g.stroke();
+      g.strokeStyle = '#7048E8'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax.X(BM.xM), ax.T); g.lineTo(ax.X(BM.xM), ax.T + ax.ph); g.stroke(); txt(g, '俣野平面 x′ = 0', ax.X(BM.xM) + 6, ax.T + 6, '#7048E8', 12, 'left', 'top', 700);
+      g.strokeStyle = C.muted; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(ax.L, ax.Y(P.Cs10)); g.lineTo(ax.L + ax.pw, ax.Y(P.Cs10)); g.stroke(); g.setLineDash([]);
+      const i0 = BM.x.findIndex(x => x >= r.xs), sl = (BM.c[i0 + 1] - BM.c[i0 - 1]) / (BM.x[i0 + 1] - BM.x[i0 - 1]); curve(g, x => P.Cs10 + sl * (x - r.xs), r.xs - 0.15, r.xs + 0.15, ax.X, ax.Y, C.gap, 1.8); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md10; $('bTitle').textContent = ['', 'ln C 对 x² 作图:直线斜率 = −1/4Dt(图 4-16)', '俣野法求得的 D(C) 与真实值'][m] || '测定方法小结'; $('bSub').textContent = '';
+    if (m === 0) { const it = ['稳态:J 为常数,测 C(r) 用第一定律', '示踪原子:用高斯解,ln C–x² 直线', '扩散偶:用误差函数解', 'D 随浓度变:玻尔兹曼–俣野法']; it.forEach((s, i) => txt(g, s, 10, H * (0.15 + i * 0.22), C.ink, 13, 'left', 'middle', 700)); }
+    else if (m === 1) { const ax = axes(g, W, H, { x0: 0, x1: 16, y0: -4.5, y1: 0.2, xl: 'x²', yl: 'ln C' }); curve(g, u => -u / 4, 0, 16, ax.X, ax.Y, C.accent, 2.4); const r = (s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296))(9); for (let k = 0; k < 15; k++) { const x = k * 0.25 + 0.1, y = Math.log(Math.exp(-x * x / 4) * (1 + (r() - 0.5) * 0.08)); g.fillStyle = C.ink; g.beginPath(); g.arc(ax.X(x * x), ax.Y(y), 4, 0, TAU); g.fill(); } txt(g, '斜率 = −1/(4Dt) ⇒ D', ax.X(8), ax.Y(-2) - 8, C.accent, 13, 'left', 'bottom', 700); }
+    else { const ax = axes(g, W, H, { x0: 0, x1: 1, y0: 0, y1: 2.2, xl: 'C', yl: 'D(C)' }); curve(g, BM.Df, 0, 1, ax.X, ax.Y, C.muted, 1.6, [5, 4]); g.fillStyle = C.accent; for (let c = 0.05; c < 0.96; c += 0.05) { const d = BM.Dmatano(c).D; g.beginPath(); g.arc(ax.X(c), ax.Y(d), 3.5, 0, TAU); g.fill(); } const d = BM.Dmatano(P.Cs10).D; g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(P.Cs10), ax.Y(d), 6, 0, TAU); g.fill(); txt(g, '点 = 俣野法,虚线 = 真实 D(C)', ax.L + 6, ax.T + 4, C.ink, 12, 'left', 'top', 700); }
+  }
+});
+
+// ⑪ 柯肯达尔效应与达肯方程
+const K11 = { N: 200, NA: null, xm: 0, t: 0 };
+function init11() { K11.NA = new Float64Array(K11.N); for (let i = 0; i < K11.N; i++) K11.NA[i] = i < K11.N / 2 ? 1 : 0; K11.xm = 0; K11.t = 0; }
+STEPS.push({
+  tab: ['⑪ 柯肯达尔效应与达肯方程', '本征扩散系数 · 互扩散系数'],
+  aT: '纯 A 与纯 B 组成的扩散偶,界面上放钼丝标记(图 4-18)', aS: '颜色 = A 的摩尔分数;红线 = 标记;上方箭头长度 ∝ 各自的本征扩散通量',
+  bT: '浓度分布 N_A(x) 与标记面速度', bS: '',
+  ctl: [['ratio11', 'D_A / D_B', 0.2, 5, 0.05, v => v.toFixed(2)]],
+  btn: [['重新开始', init11]],
+  enter() { init11(); },
+  tick(dt) { if (!K11.NA) init11(); const N = K11.N, h = 2 / N, DA = Math.sqrt(P.ratio11), DB = 1 / Math.sqrt(P.ratio11), Dmax = Math.max(DA, DB), st = 0.2 * h * h / Dmax; for (let s = 0; s < 30; s++) { if (K11.t > 0.12) break; const a = K11.NA, nw = a.slice(); for (let i = 1; i < N - 1; i++) { const Dp = ((a[i] + a[i + 1]) / 2) * DB + (1 - (a[i] + a[i + 1]) / 2) * DA, Dm = ((a[i] + a[i - 1]) / 2) * DB + (1 - (a[i] + a[i - 1]) / 2) * DA; nw[i] = a[i] + st * (Dp * (a[i + 1] - a[i]) - Dm * (a[i] - a[i - 1])) / (h * h); } K11.NA = nw; const k = clamp(Math.round((K11.xm + 1) / h), 1, N - 2), grad = (nw[k + 1] - nw[k - 1]) / (2 * h); K11.xm += (DA - DB) * grad * st; K11.t += st; } },
+  lesson: () => `<h3>⑪ ${T('柯肯达尔效应')}与${T('达肯方程')}</h3>
+<p><b>柯肯达尔效应</b>:纯 A 与纯 B 构成扩散偶(原子尺寸相差不大,置换式固溶),对接面上用钼丝做标记,加热保温。A、B 原子分别向对方扩散,一段时间后发现钼丝向一侧发生了移动——垂直于扩散方向的任一平面都有原子的净流量通过。若阵点总数不变,扩散区域内每个平面都必须移动。已在 Cu–Ni、Cu–Sn、Ag–Zn、Ag–Au、Ni–Co、Ni–Au 等扩散偶中发现,标记总是向<b>低熔点组元</b>(扩散快的组元)一方移动。</p>
+<p><b>原因</b>:A、B 作为溶质溶入对方时,各自的扩散系数不同。达肯把 A、B 各自的扩散系数称为${T('本征扩散系数')} D_A、D_B,把实验测定的表观扩散系数称为${T('互扩散系数')} D̃。</p>
+<div class="chain"><div>相对于扩散区内移动的平面 F:(J′_A)_F = −D_A ∂C_A/∂x,(J′_B)_F = −D_B ∂C_B/∂x(4-58、4-59)</div><div>以扩散区外为参考,平面 F 移动速度为 v:(J_A) = −D_A ∂C_A/∂x + vC_A = −D̃ ∂C_A/∂x(4-60),B 同理(4-61)</div><div>晶体密度不变 C_A + C_B = 常数 ⇒ ∂C_A/∂x = −∂C_B/∂x(4-62),消去 v:</div><div class="q">D̃ = N_A D_B + N_B D_A(4-63),v = (D_A − D_B) ∂N_A/∂x(4-64)</div><div>D̃ 由 A、B 各自的本征扩散系数加权平均而得;已知 D̃ 和 v,可反过来确定 D_A 和 D_B。</div></div>
+<p><b>模拟</b>(D_A/D_B = ${P.ratio11.toFixed(2)}):标记已移动 ${(K11.xm * 100).toFixed(2)}%(向${K11.xm < 0 ? ' A 侧(左)' : K11.xm > 0 ? ' B 侧(右)' : '…'})。D_A &gt; D_B 时,A 原子跑到右边的多,B 跑到左边的少,左侧“缺原子”,标记向左(A 侧)移动。</p>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h; if (!K11.NA) return; const N = K11.N, y0 = H * 0.35, h = H * 0.4;
+    for (let i = 0; i < N; i++) { const a = K11.NA[i]; g.fillStyle = `rgb(${lerp(28, 232, a) | 0},${lerp(126, 89, a) | 0},${lerp(214, 12, a) | 0})`; g.fillRect(i / N * W, y0, W / N + 1, h); }
+    const xm = (K11.xm + 1) / 2 * W; g.strokeStyle = '#E03131'; g.lineWidth = 4; g.beginPath(); g.moveTo(xm, y0 - 10); g.lineTo(xm, y0 + h + 10); g.stroke(); g.strokeStyle = C.ink; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(W / 2, y0 - 16); g.lineTo(W / 2, y0 + h + 16); g.stroke(); g.setLineDash([]);
+    const DA = Math.sqrt(P.ratio11), DB = 1 / Math.sqrt(P.ratio11); arrow(g, W / 2, y0 - 30, W / 2 + 60 * DA, y0 - 30, C.accent, 3); txt(g, 'J_A', W / 2 + 60 * DA + 6, y0 - 30, C.accent, 13, 'left', 'middle', 700); arrow(g, W / 2, y0 + h + 30, W / 2 - 60 * DB, y0 + h + 30, '#1C7ED6', 3); txt(g, 'J_B', W / 2 - 60 * DB - 6, y0 + h + 30, '#1C7ED6', 13, 'right', 'middle', 700);
+    txt(g, 'A', 16, y0 + h / 2, '#fff', 18, 'left', 'middle', 700); txt(g, 'B', W - 16, y0 + h / 2, '#fff', 18, 'right', 'middle', 700); txt(g, '虚线 = 原始界面', W / 2 + 6, y0 + h + 10, C.muted, 11, 'left', 'top');
+  },
+  drawB(o) {
+    const g = o.g; if (!K11.NA) return; const ax = axes(g, o.w, o.h, { x0: -1, x1: 1, y0: 0, y1: 1.05, xl: 'x', yl: 'N_A' }), N = K11.N; g.strokeStyle = C.accent; g.lineWidth = 2.4; g.beginPath(); for (let i = 0; i < N; i++) { const x = -1 + (i + 0.5) * 2 / N; i ? g.lineTo(ax.X(x), ax.Y(K11.NA[i])) : g.moveTo(ax.X(x), ax.Y(K11.NA[i])); } g.stroke();
+    g.strokeStyle = '#E03131'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax.X(K11.xm), ax.T); g.lineTo(ax.X(K11.xm), ax.T + ax.ph); g.stroke(); txt(g, `D̃ 在 N_A = 0.5 处 = ${(0.5 / Math.sqrt(P.ratio11) + 0.5 * Math.sqrt(P.ratio11)).toFixed(2)}(相对)`, ax.L + 6, ax.T + 4, C.ink, 12, 'left', 'top', 700);
+  }
+});
+
+// ⑫ 影响扩散系数的因素
+const F12 = ['温度', '晶体结构与固溶体类型', '第三组元', '晶体缺陷(短路扩散)'];
+STEPS.push({
+  tab: ['⑫ 影响扩散系数的因素', '温度 · 结构 · 第三组元 · 缺陷'],
+  aT: '', aS: '',
+  bT: '', bS: '',
+  ctl: [['md12', '因素', 0, 3, 1, v => F12[v]], ['gs12', '晶粒尺寸(相对,缺陷页用)', 0.2, 3, 0.05, v => v.toFixed(2)]],
+  lesson: () => `<h3>⑫ 影响扩散系数的因素</h3>
+<div class="chain">
+<div>${P.md12 === 0 ? '<b>▶</b>' : ''}<b>1. 温度</b>:扩散是热激活过程,D = D₀ exp(−Q/RT),温度越高扩散越快。碳在 γ-Fe 中 D(1300 K) ≈ 3 D(1200 K)(见第 ⑨ 步)。</div>
+<div>${P.md12 === 1 ? '<b>▶</b>' : ''}<b>2. 晶体结构及固溶体类型</b>:(1)无论空位扩散还是间隙扩散,在<b>致密度较小</b>的结构中激活能较小,扩散易于进行。912 ℃ 时铁的自扩散系数 D_α(Fe)/D_γ(Fe) ≈ 280,碳 D_α(C)/D_γ(C) ≈ 100。(2)固溶体类型显著影响 D:间隙原子近邻不缺间隙空位,而空位机制的原子必须等待近邻空位的形成,所以<b>间隙原子的扩散激活能要小得多</b>(表 4-4)。(3)<b>各向异性</b>:对称性较低的晶体中 D 的各向异性相当显著,如菱方结构的铋平行与垂直 c 轴的自扩散系数相差特别明显(图 4-19)。</div>
+<div>${P.md12 === 2 ? '<b>▶</b>' : ''}<b>3. 第三组元</b>:影响复杂,有促进也有阻碍。钢中加 4% 的钴可使碳在 γ-Fe 中的 D 增加一倍;加 3% 钼或 1% 钨可使 D 减少 1/2;镍、锰影响不大(图 4-20)。可能原因:改变碳的活度、引起点阵畸变、改变碳原子的迁移率,从而改变扩散激活能。</div>
+<div>${P.md12 === 3 ? '<b>▶</b>' : ''}<b>4. 晶体缺陷</b>:多晶体中扩散除在晶粒点阵内部进行外,还会沿表面、晶界、位错等缺陷部位进行(图 4-21)。这些部位点阵畸变较大,原子处于较高能量状态,易于跳动,所以 D_表面 &gt; D_晶界 &gt; D_体(图 4-22)。表面扩散激活能约为体扩散的 1/2 以下;金属表面自扩散激活能约为蒸发热的 2/3。晶界扩散深度与晶界两侧晶粒位向差有关,位向差约 45° 时 D 极大(图 4-24)。较低温度下多晶体 ln D–1/T 直线的斜率为单晶体的 1/2,700 ℃ 以上两线几乎重合(图 4-25):温度低时晶界激活能小的优势大,晶界扩散起重要作用;温度升高时晶内空位增加,体扩散相应增大,晶界扩散的作用逐渐减弱。对间隙扩散,体扩散激活能本来就不高,晶界扩散与体扩散差别不显著。位错周围点阵畸变,原子沿位错管道扩散的激活能约为体扩散的 1/2。高温急冷或高能粒子辐照产生的过饱和空位,可显著提高置换固溶体中原子的扩散系数。</div></div>`,
+  drawA(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md12; $('aTitle').textContent = ['碳在 γ-Fe 中:D 随温度剧烈变化', 'α-Fe(bcc,致密度 0.68)与 γ-Fe(fcc,0.74)中的扩散', '某些元素(摩尔分数 1%)对碳在 γ-Fe 中扩散系数的影响(图 4-20,示意)', '多晶体中 ln D_eff 与 1/T:体扩散 + 晶界扩散(图 4-25 思路)'][m]; $('aSub').textContent = ['', '致密度小的结构中扩散更快', '纵轴 D / (10⁻⁷ cm²/s);横轴 元素的摩尔分数 / %', '晶粒越细,晶界越多,低温段越偏离体扩散直线'][m];
+    if (m === 0) { const ax = axes(g, W, H, { x0: 900, x1: 1400, y0: 0, y1: 5e-11 * 1e11, xl: 'T / K', yl: 'D / 10⁻¹¹ m²·s⁻¹' }); curve(g, T => 2e-5 * Math.exp(-140e3 / (Rg * T)) * 1e11, 900, 1400, ax.X, ax.Y, C.accent, 2.6); [1200, 1300].forEach(T => { const v = 2e-5 * Math.exp(-140e3 / (Rg * T)) * 1e11; g.fillStyle = C.gap; g.beginPath(); g.arc(ax.X(T), ax.Y(v), 6, 0, TAU); g.fill(); txt(g, `${T} K:${v.toFixed(2)}`, ax.X(T) - 8, ax.Y(v) - 8, C.gap, 12, 'right', 'bottom', 700); }); }
+    else if (m === 1) { const bars = [['Fe 自扩散', 280], ['C 扩散', 100]], ax = axes(g, W, H, { x0: 0, x1: 2, y0: 0, y1: 3, xl: '', yl: 'log₁₀(D_α / D_γ),912 ℃', xt: [[0.5, 'Fe 自扩散 ≈ 280'], [1.5, 'C ≈ 100']] }); bars.forEach(([n, v], i) => { g.fillStyle = C.accent; g.globalAlpha = .6; g.fillRect(ax.X(i + 0.2), ax.Y(Math.log10(v)), ax.X(0.6) - ax.X(0), ax.Y(0) - ax.Y(Math.log10(v))); g.globalAlpha = 1; }); }
+    else if (m === 2) { const ax = axes(g, W, H, { x0: 0, x1: 4, y0: 0, y1: 6, xl: '元素的摩尔分数 / %', yl: 'D' }); [['Co', 0.75, C.c2], ['Mn', -0.1, C.muted], ['Ni', 0.0, C.muted], ['Mo', -0.45, C.gap], ['W', -1.1, '#E03131']].forEach(([n, k, c]) => { curve(g, x => 3.1 + k * x, 0, n === 'W' ? 1.8 : 4, ax.X, ax.Y, c, 2.2); const xe = n === 'W' ? 1.8 : 3.6; txt(g, n, ax.X(xe), ax.Y(3.1 + k * xe) - 6, c, 13, 'center', 'bottom', 700); }); }
+    else { const ax = axes(g, W, H, { x0: 0.8, x1: 1.7, y0: -50, y1: -16, xl: '1000 / T', yl: 'ln D' }), Dv = x => Math.log(1e-4) - 190e3 / Rg * x / 1000, Dg = x => Math.log(1e-5) - 96e3 / Rg * x / 1000, eff = x => Math.log(Math.exp(Dv(x)) + 1e-3 / P.gs12 * Math.exp(Dg(x)));
+      curve(g, Dv, 0.8, 1.7, ax.X, ax.Y, C.c2, 1.8, [5, 4]); curve(g, x => Math.log(1e-3 / P.gs12) + Dg(x), 0.8, 1.7, ax.X, ax.Y, '#E67700', 1.8, [5, 4]); curve(g, eff, 0.8, 1.7, ax.X, ax.Y, C.accent, 3); curve(g, x => Math.log(1e-6) - 60e3 / Rg * x / 1000, 0.8, 1.7, ax.X, ax.Y, '#7048E8', 1.5, [2, 3]);
+      txt(g, '体扩散(单晶体)', ax.X(1.65), ax.Y(Dv(1.65)) - 6, C.c2, 12, 'right', 'bottom', 700); txt(g, '晶界贡献', ax.X(1.65), ax.Y(Math.log(1e-3 / P.gs12) + Dg(1.65)) - 6, '#E67700', 12, 'right', 'bottom', 700); txt(g, '表面扩散', ax.X(0.85), ax.Y(Math.log(1e-6) - 60e3 / Rg * 0.85 / 1000) + 6, '#7048E8', 12, 'left', 'top', 700); txt(g, '多晶体总和', ax.X(1.2), ax.Y(eff(1.2)) - 8, C.accent, 12, 'left', 'bottom', 700); }
+  },
+  drawB(o) {
+    const g = o.g, W = o.w, H = o.h, m = P.md12; $('bTitle').textContent = ['温度每升高 100 K', '表 4-4 扩散激活能', '原因', '表面、界面及点阵内部扩散示意(图 4-21)'][m];
+    if (m === 0) { const ax = axes(g, W, H, { x0: 900, x1: 1400, y0: 1, y1: 6, xl: 'T / K', yl: 'D(T+100)/D(T)' }); curve(g, T => Math.exp(140e3 / Rg * (1 / T - 1 / (T + 100))), 900, 1400, ax.X, ax.Y, C.accent, 2.4); }
+    else if (m === 1) { const d = [['Ni', 282.5], ['Cr', 335], ['W', 261.5], ['N', 146], ['C', 134], ['H', 42]], ax = axes(g, W, H, { x0: 0, x1: 6, y0: 0, y1: 360, xl: '', yl: 'kJ/mol', xt: d.map((q, i) => [i + 0.5, q[0]]) }); d.forEach(([n, q], i) => { g.fillStyle = i >= 3 ? C.c2 : C.accent; g.globalAlpha = .6; g.fillRect(ax.X(i + 0.15), ax.Y(q), ax.X(0.7) - ax.X(0), ax.Y(0) - ax.Y(q)); g.globalAlpha = 1; }); }
+    else if (m === 2) { ['改变碳的活度', '引起点阵畸变', '改变碳原子的迁移率', '⇒ 改变扩散激活能'].forEach((s, i) => txt(g, s, 12, H * (0.18 + i * 0.2), i === 3 ? C.accent : C.ink, 14, 'left', 'middle', 700)); }
+    else { const y = H * 0.25; g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(10, y); g.lineTo(W - 10, y); g.stroke(); [[W * 0.3, '②'], [W * 0.7, '②']].forEach(([x]) => { g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x < W / 2 ? 20 : -20), H * 0.6); g.lineTo(W / 2, H * 0.85); g.stroke(); });
+      for (let k = 0; k < 8; k++) arrow(g, W * 0.15 + k * W * 0.09, y - 40, W * 0.15 + k * W * 0.09, y - 6, C.muted, 1.5); arrow(g, W * 0.5, y + 4, W * 0.5 - 70, y + 4, '#7048E8', 2.5); txt(g, '① 表面扩散', W * 0.5 - 76, y + 4, '#7048E8', 12, 'right', 'middle', 700);
+      arrow(g, W * 0.3 + 2, y + 10, W * 0.3 + 14, H * 0.5, '#E67700', 2.5); txt(g, '② 界面扩散', W * 0.3 + 18, H * 0.48, '#E67700', 12, 'left', 'middle', 700); arrow(g, W * 0.5, y + 14, W * 0.5, y + 40, C.c2, 2); txt(g, '③ 点阵扩散', W * 0.5 + 6, y + 34, C.c2, 12, 'left', 'middle', 700); }
+  }
+});
+/* ================= 框架 ================= */
+let cur = 0;
+$('tabs').innerHTML = STEPS.map((s, i) => `<button class="tab" data-s="${i}" aria-pressed="${i === 0}">${s.tab[0]}<small>${s.tab[1]}</small></button>`).join('');
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) setStep(+b.dataset.s); });
+function setStep(i) {
+  cur = i; const s = STEPS[i];
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.s === i)));
+  $('aTitle').textContent = s.aT; $('aSub').textContent = s.aS; $('bTitle').textContent = s.bT; $('bSub').textContent = s.bS;
+  if (typeof refreshLesson === 'function') refreshLesson(); else $('lesson').innerHTML = s.lesson(); if (typeof buildOps === 'function') buildOps(); if (s.enter) s.enter.call(s);
+  $('ctl').innerHTML = (s.ctl || []).map(([k, l, mn, mx, st]) => `<div class="field"><label for="c_${k}">${l}</label><output id="o_${k}"></output><input id="c_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}"></div>`).join('');
+  $('btns').innerHTML = (s.btn || []).map(([l], j) => `<button class="btn" data-b="${j}">${l}</button>`).join('');
+  $('read').hidden = true;
+  syncCtl();
+}
+$('ctl').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; P[k] = +e.target.value; if (k === 'a' || k === 'xi') getJ(); P.wanAuto = false; P.siAuto = false; if (k === 'pathS') P.playing = false; syncCtl(); });
+$('btns').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (!b) return; STEPS[cur].btn[+b.dataset.b][1](); });
+function syncCtl(quiet) { (STEPS[cur].ctl || []).forEach(([k, , , , , f]) => { const el = $('c_' + k); if (!el) return; if (!quiet || document.activeElement !== el) el.value = P[k]; $('o_' + k).textContent = f(P[k]); }); }
+$('cvA').addEventListener('click', e => { const s = STEPS[cur]; if (!s.click) return; const r = e.currentTarget.getBoundingClientRect(); s.click.call(s, e.clientX - r.left, e.clientY - r.top); });
+
+{ const c = $('cvA'); let dn = false;
+  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener('pointerdown', e => { const s = STEPS[cur]; if (!s.drag) return; dn = true; c.setPointerCapture(e.pointerId); s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointermove', e => { const s = STEPS[cur]; c.style.cursor = s.drag ? 'crosshair' : 'default'; if (dn && s.drag) s.drag.call(s, ...at(e)); });
+  c.addEventListener('pointerup', () => dn = false); c.addEventListener('pointercancel', () => dn = false); }
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now; P.t += dt;
+  const s = STEPS[cur]; if (s.tick) s.tick.call(s, dt);
+  if (cvs.cvA.w) s.drawA.call(s, begin('cvA')); if (cvs.cvB.w) s.drawB.call(s, begin('cvB'));
+  requestAnimationFrame(frame);
+}
+const themeRefresh = () => readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeRefresh);
+new MutationObserver(themeRefresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+readColors(); setStep(0); requestAnimationFrame(frame);
+
+var refreshLesson = function () { $('lesson').innerHTML = STEPS[cur].lesson(); };
+$('ctl').addEventListener('input', e => { refreshLesson(); if (e.target.dataset.k === 'side3') reset3(); });
+window.sim = { P, STEPS, setStep, erf, ierf, BM, K11 };
+})();
+</script>
+
+</body>
+</html>
